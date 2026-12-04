@@ -45,7 +45,7 @@ entirely, so a migration tested as `postgres` passes without the setting and
 then fails, or silently writes nothing, under the application role.
 
 A USER WITH NO EMAIL STILL HAS ONE. `agentcore_user.email` is NULL on the
-department admin, while `username` holds `miadityas181@gmail.com` -- AgentFabric
+department admin, while `username` holds `user@example.com` -- AgentFabric
 wrote the address to one column and not the other. `platform_principals` CHECKs
 `principals_human_has_email`, so a human principal cannot be created without it;
 `COALESCE(email, username)` recovers it. A row with neither is skipped and

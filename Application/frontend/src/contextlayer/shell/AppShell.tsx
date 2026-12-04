@@ -1448,7 +1448,7 @@ function initialsOf(me: any): string {
 /** The name to print. Matches AgentFabric: an email shows as its local part.
  *
  * The directory frequently holds the address in `display_name` too, so without
- * this the card reads `myadityas181@gmail.com` twice, once under the other. */
+ * this the card reads `user@example.com` twice, once under the other. */
 function nameOf(me: any): string {
   const src = String(me?.display_name ?? me?.email ?? '').trim()
   if (!src) return 'Signing in…'
