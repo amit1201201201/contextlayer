@@ -1,0 +1,29 @@
+# Sprint 0 mock only. The real control plane gets platform/backend/Dockerfile
+# in Sprint 1; this one exists so `docker compose --profile helix up` gives
+# Helix something to authenticate against on day one.
+#
+# It holds the `platform-cp` row in deploy/ports.yaml because it is what
+# actually binds 8007 today - the port map records what exists, not what is
+# planned. Sprint 1's Dockerfile takes the row over.
+
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /app
+
+# Pinned rather than ranged - a mock that drifts is a mock that stops matching
+# the contract it exists to serve.
+RUN pip install --no-cache-dir "fastapi==0.121.2" "uvicorn==0.52.0"
+
+COPY contract/mock.py     ./contract/mock.py
+COPY contract/openapi.yaml ./contract/openapi.yaml
+
+# Fails the build if the fixtures stop being varied - see mock.selftest().
+RUN python contract/mock.py --selftest
+
+EXPOSE 8007
+
+CMD ["uvicorn", "contract.mock:app", "--host", "0.0.0.0", "--port", "8007"]

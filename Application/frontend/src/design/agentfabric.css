@@ -1,0 +1,720 @@
+/* ==========================================================================
+   Agent Fabric — the product-specific half of the console surface.
+   --------------------------------------------------------------------------
+   `design/helix.css` carries everything the two products SHARE: the palette,
+   the square corners, the hairlines, the glaze, the buttons, the figures band,
+   the tab strip. It is imported by both and scoped to `[data-product]`.
+
+   This file carries only what is specific to Agent Fabric — its own token
+   layer, which is a different vocabulary from ContextLayer's (`--sidebar-*`,
+   `--button-primary`, `--tabs-label`, `--node-*`, `--datatype-*`), and the
+   handful of components it owns that have no Helix counterpart: the flow
+   canvas, the node palette, the template gallery.
+
+   THE RULE: if a change should land on both products, it belongs in
+   helix.css. Anything added here is an admission that the two differ, so it
+   should be small and it should say why.
+   ========================================================================== */
+
+[data-product='agentfabric'] {
+  /* ---- the shared palette, expressed in this product's token names ------ */
+  /* --radius WAS 0px here, squaring every rounded-md/rounded-lg/rounded-sm
+     component (buttons, inputs, cards, popovers all use these) even after
+     removing helix.css's "rule 1" blanket override. Left unset now, so it
+     inherits the shared `--radius: 8px` from `design/shared-tokens.css` —
+     same value Helix uses. Part of the 2026-08-26 design-unification fix;
+     see that rule's own removal note in `design/helix.css`. */
+
+  /* `--foreground`/`--background`/`--card`/`--muted`/`--border`/`--input`/
+     `--accent`/`--primary`/`--ring` USED TO be redeclared here, verbatim
+     from `style/index.css`'s light `:root`. That was a live bug, not
+     tidiness: this file has no `@layer`, and CSS gives an unlayered
+     declaration priority over ANY layered one regardless of specificity or
+     source order. `index.css`'s `:root`/`.dark` pair (and, since Phase 1,
+     `shared-tokens.css`) both live in `@layer base`, so this block's light
+     values were always winning — including over `.dark`'s dark ones. The
+     product looked fine because it was permanently light-locked; switching
+     to dark mode changed nothing here while the rest of the page (driven
+     entirely by `index.css`, which really does flip) went dark around it.
+     Reported directly: "dark mode is completely not working agent fabric
+     everything is broken." Removed rather than paired with a `.dark`
+     block, because `index.css` already has the correct pair for every one
+     of these names — this was pure duplication with no light-mode value
+     of its own to preserve. */
+
+  /* ---- the rail ---------------------------------------------------------
+     It was a grey panel with a solid-orange active row. Helix's rail is white
+     with a hairline and a 3px orange bar against a tinted cell, and the two
+     rails sit side by side in the user's head — they have to match.
+
+     UNLIKE the block removed above, `--sidebar-*` has NO light declaration
+     in `index.css` — this is the only place it is set for light mode, so it
+     stays. It gets its own `.dark` pairing below instead, rather than being
+     deleted, for the same reason `index.css` pairs its own tokens: the two
+     other shadcn Sidebars this doesn't reach via `[data-rail]` (the flow
+     canvas's node palette, the Settings sub-nav) read it directly. */
+  --sidebar-background: 0 0% 100%;
+  --sidebar-foreground: 220 6% 12%;
+  --sidebar-border: 200 12% 89%;
+  --sidebar-accent: 200 15% 96%;
+  --sidebar-accent-foreground: 220 6% 12%;
+
+  --button-primary: #fd5108;
+  --button-primary-hover: #e84806;
+  --button-primary-foreground: #000000; /* black on orange — 5.2–8.9:1 */
+  --tabs-label: #000000;
+
+  --hover: 200 15% 96%;
+  --item-hover-bg: #f5f7f8;
+}
+
+/* Dark pairing for the tokens kept above — same reasoning as the removal
+   note: this file is unlayered, so without an explicit `.dark` override
+   here these stayed light-locked the same way `--foreground` etc. did.
+   `--tabs-label`/`--item-hover-bg` restore the values `index.css`'s own
+   `.dark` block already defines for them (`#ffffff` / `#505050`) — this
+   file's light-mode override of those two was silently eating that pairing
+   too. `--sidebar-*` reuses this file's own dark ramp (`--surface`,
+   `--g-800` ink, `--g-200` hairline, `--g-50` hover) added to
+   `design/helix.css`'s `[data-product='agentfabric'] .dark` block, so the
+   node palette and Settings sub-nav land on the same dark surface as
+   everything else instead of inventing a third. `--button-primary*` is left
+   alone on purpose: brand orange does not move between themes here any more
+   than `--o`/`--o-ink` do elsewhere in this file. */
+[data-product='agentfabric'] .dark {
+  --sidebar-background: 220 14% 14%; /* --surface dark, #1e2127 */
+  --sidebar-foreground: 220 13% 87%; /* --g-800 dark, #dbdee3 */
+  --sidebar-border: 215 12% 25%; /* --g-200 dark, #363b43 */
+  --sidebar-accent: 216 10% 16%; /* --g-50 dark, #24272c */
+  --sidebar-accent-foreground: 220 13% 87%;
+
+  --tabs-label: #ffffff;
+  --item-hover-bg: #505050;
+}
+
+/* ============================================================== the rail ===
+   AgentFabric's rail is a shadcn Sidebar, so the active state is expressed as
+   `data-[active=true]` utilities baked into the component rather than as a
+   class we can restyle. These rules re-express it as Helix's: a tinted cell,
+   black bold text, and the 3px orange bar down the left edge.
+   ========================================================================== */
+[data-product='agentfabric'] [data-sidebar='sidebar'] {
+  background: var(--surface);
+  border-right: 1px solid var(--rule);
+}
+[data-product='agentfabric'] [data-sidebar='menu-button'] {
+  position: relative;
+  height: 2.375rem;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-body) !important;
+  transition:
+    background var(--swift),
+    color var(--swift);
+}
+[data-product='agentfabric'] [data-sidebar='menu-button']:hover {
+  background: var(--g-50) !important;
+  color: var(--ink) !important;
+}
+[data-product='agentfabric'] [data-sidebar='menu-button'][data-active='true'] {
+  background: var(--g-50) !important;
+  color: var(--ink) !important;
+  font-weight: 700;
+}
+[data-product='agentfabric'] [data-sidebar='menu-button'][data-active='true']::before {
+  content: '';
+  position: absolute;
+  left: -0.5rem;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--glaze-o);
+}
+[data-product='agentfabric'] [data-sidebar='menu-button'][data-active='true'] svg {
+  color: var(--o-ink) !important;
+}
+
+/* ---------------------------------------------------------- the header ---- */
+[data-product='agentfabric'] header,
+[data-product='agentfabric'] [data-testid='app-header'] {
+  border-bottom: 1px solid var(--rule);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: saturate(160%) blur(12px);
+}
+[data-product='agentfabric'] .dark header,
+[data-product='agentfabric'] .dark [data-testid='app-header'] {
+  background: rgba(30, 33, 39, 0.92); /* --surface dark (#1e2127), translucent */
+}
+
+/* ---------------------------------------------------------- the canvas ----
+   The flow canvas keeps its dotted ground — that is a working surface, not a
+   page — but the dot and the edge take the brand neutrals so it stops reading
+   as a different application. */
+[data-product='agentfabric'] {
+  --canvas: 0 0% 100%;
+  --canvas-dot: 200 12% 86%;
+  --connection: #c52b09;
+  --node-ring: #fd5108;
+  --node-selected: #fd5108;
+}
+
+/* ---- the node palette's category rules --------------------------------- */
+[data-product='agentfabric'] .side-bar-components-category,
+[data-product='agentfabric'] [class*='sidebar-category'] {
+  border-left-color: var(--o) !important;
+}
+
+/* ============================================================ templates ===
+   The template gallery gave every card its own saturated hue — pink, purple,
+   red, green, blue, cyan. Sixteen colours is a legend nobody holds; the tiles
+   now take the peach well and the orange glyph the rest of the product uses,
+   and the card is told apart by its NAME, which is what people read anyway.
+   ========================================================================== */
+[data-product='agentfabric'] [class*='template'] [class*='bg-gradient'],
+[data-product='agentfabric'] [class*='Template'] [class*='bg-gradient'] {
+  background: var(--glaze-peach) !important;
+  color: var(--o-ink) !important;
+}
+
+/* ============================================================ the hues ====
+   Agent Fabric carries roughly 900 Tailwind colour utilities across ~40 hue
+   families — text-blue-400, bg-green-100, border-amber-200 and so on. Editing
+   them in source would be 900 edits across 630 files with no way to prove the
+   sweep was complete, and the next feature would add more.
+
+   So they are MAPPED here instead, once, by attribute selector. Two groups:
+
+   · SEMANTIC hues keep their meaning and only change their value — green is
+     still "good", red still "bad", amber still "attention". They move onto the
+     three tones the shared palette already defines, so a success chip in Agent
+     Fabric is the same green as one in Helix.
+   · DECORATIVE hues — blue, sky, indigo, violet, purple, fuchsia, pink, cyan,
+     teal — carry no meaning at all. They were chosen to make things look
+     distinct. Those collapse onto the brand: peach ground, orange ink.
+
+   `!important` throughout, because these override utilities that are
+   themselves single-class and would otherwise win on source order.
+   ========================================================================== */
+
+/* ---- semantic: success -------------------------------------------------- */
+[data-product='agentfabric'] [class*='text-green-'],
+[data-product='agentfabric'] [class*='text-emerald-'],
+[data-product='agentfabric'] [class*='text-lime-'] {
+  color: var(--hx-ok) !important;
+}
+/* `bg-*` SPLITS BY SHADE NUMBER, which the other two axes don't need to.
+   Tailwind's 50-950 scale carries real information a flat remap throws
+   away: 50-300 is how a component asks for a PALE TINT (a chip, a banner)
+   and 400-950 is how it asks for a SOLID FILL (a button, a count badge) —
+   normally paired with `text-white` for contrast. Sending both to the same
+   single pale `-bg` value is fine for the chip and breaks the button: a
+   `bg-red-600 text-white` CTA came out near-invisible pale-pink-on-white,
+   reported directly as "Create New Judge" button "light mode is not
+   correct." Two groups now, so the shade a component chose still means
+   something. See `docs/superpowers/specs/2026-08-26-agentfabric-helix-
+   design-unification-design.md`. */
+/* `~=` here too, and for the same reason as the decorative block below:
+ * `[class*='bg-green-9']` matched `dark:bg-green-900/30`, so a dark-mode
+ * background was painted in light mode and any `bg-green-100 text-green-700
+ * dark:bg-green-900/30` badge -- the ordinary Tailwind spelling -- came out
+ * as a solid `--hx-ok` block with `--hx-ok` text inside it. */
+[data-product='agentfabric'] [class~='bg-green-50'],
+[data-product='agentfabric'] [class~='bg-green-100'],
+[data-product='agentfabric'] [class~='bg-green-200'],
+[data-product='agentfabric'] [class~='bg-green-300'],
+[data-product='agentfabric'] [class~='bg-emerald-50'],
+[data-product='agentfabric'] [class~='bg-emerald-100'],
+[data-product='agentfabric'] [class~='bg-emerald-200'],
+[data-product='agentfabric'] [class~='bg-emerald-300'],
+[data-product='agentfabric'] [class~='bg-lime-50'],
+[data-product='agentfabric'] [class~='bg-lime-100'],
+[data-product='agentfabric'] [class~='bg-lime-200'],
+[data-product='agentfabric'] [class~='bg-lime-300'] {
+  background-color: var(--hx-ok-bg) !important;
+}
+[data-product='agentfabric'] [class~='bg-green-400'],
+[data-product='agentfabric'] [class~='bg-green-500'],
+[data-product='agentfabric'] [class~='bg-green-600'],
+[data-product='agentfabric'] [class~='bg-green-700'],
+[data-product='agentfabric'] [class~='bg-green-800'],
+[data-product='agentfabric'] [class~='bg-green-900'],
+[data-product='agentfabric'] [class~='bg-green-950'],
+[data-product='agentfabric'] [class~='bg-emerald-400'],
+[data-product='agentfabric'] [class~='bg-emerald-500'],
+[data-product='agentfabric'] [class~='bg-emerald-600'],
+[data-product='agentfabric'] [class~='bg-emerald-700'],
+[data-product='agentfabric'] [class~='bg-emerald-800'],
+[data-product='agentfabric'] [class~='bg-emerald-900'],
+[data-product='agentfabric'] [class~='bg-emerald-950'],
+[data-product='agentfabric'] [class~='bg-lime-400'],
+[data-product='agentfabric'] [class~='bg-lime-500'],
+[data-product='agentfabric'] [class~='bg-lime-600'],
+[data-product='agentfabric'] [class~='bg-lime-700'],
+[data-product='agentfabric'] [class~='bg-lime-800'],
+[data-product='agentfabric'] [class~='bg-lime-900'],
+[data-product='agentfabric'] [class~='bg-lime-950'] {
+  background-color: var(--hx-ok) !important;
+}
+[data-product='agentfabric'] [class*='border-green-'],
+[data-product='agentfabric'] [class*='border-emerald-'],
+[data-product='agentfabric'] [class*='border-lime-'] {
+  border-color: var(--hx-ok-line) !important;
+}
+
+/* ---- semantic: failure -------------------------------------------------- */
+[data-product='agentfabric'] [class*='text-red-'],
+[data-product='agentfabric'] [class*='text-rose-'] {
+  color: var(--hx-err) !important;
+}
+[data-product='agentfabric'] [class~='bg-red-50'],
+[data-product='agentfabric'] [class~='bg-red-100'],
+[data-product='agentfabric'] [class~='bg-red-200'],
+[data-product='agentfabric'] [class~='bg-red-300'],
+[data-product='agentfabric'] [class~='bg-rose-50'],
+[data-product='agentfabric'] [class~='bg-rose-100'],
+[data-product='agentfabric'] [class~='bg-rose-200'],
+[data-product='agentfabric'] [class~='bg-rose-300'] {
+  background-color: var(--hx-err-bg) !important;
+}
+[data-product='agentfabric'] [class~='bg-red-400'],
+[data-product='agentfabric'] [class~='bg-red-500'],
+[data-product='agentfabric'] [class~='bg-red-600'],
+[data-product='agentfabric'] [class~='bg-red-700'],
+[data-product='agentfabric'] [class~='bg-red-800'],
+[data-product='agentfabric'] [class~='bg-red-900'],
+[data-product='agentfabric'] [class~='bg-red-950'],
+[data-product='agentfabric'] [class~='bg-rose-400'],
+[data-product='agentfabric'] [class~='bg-rose-500'],
+[data-product='agentfabric'] [class~='bg-rose-600'],
+[data-product='agentfabric'] [class~='bg-rose-700'],
+[data-product='agentfabric'] [class~='bg-rose-800'],
+[data-product='agentfabric'] [class~='bg-rose-900'],
+[data-product='agentfabric'] [class~='bg-rose-950'] {
+  background-color: var(--hx-err) !important;
+}
+[data-product='agentfabric'] [class*='border-red-'],
+[data-product='agentfabric'] [class*='border-rose-'] {
+  border-color: var(--hx-err-line) !important;
+}
+
+/* ---- semantic: attention ------------------------------------------------ */
+[data-product='agentfabric'] [class*='text-amber-'],
+[data-product='agentfabric'] [class*='text-yellow-'] {
+  color: var(--hx-warn) !important;
+}
+[data-product='agentfabric'] [class~='bg-amber-50'],
+[data-product='agentfabric'] [class~='bg-amber-100'],
+[data-product='agentfabric'] [class~='bg-amber-200'],
+[data-product='agentfabric'] [class~='bg-amber-300'],
+[data-product='agentfabric'] [class~='bg-yellow-50'],
+[data-product='agentfabric'] [class~='bg-yellow-100'],
+[data-product='agentfabric'] [class~='bg-yellow-200'],
+[data-product='agentfabric'] [class~='bg-yellow-300'] {
+  background-color: var(--hx-warn-bg) !important;
+}
+[data-product='agentfabric'] [class~='bg-amber-400'],
+[data-product='agentfabric'] [class~='bg-amber-500'],
+[data-product='agentfabric'] [class~='bg-amber-600'],
+[data-product='agentfabric'] [class~='bg-amber-700'],
+[data-product='agentfabric'] [class~='bg-amber-800'],
+[data-product='agentfabric'] [class~='bg-amber-900'],
+[data-product='agentfabric'] [class~='bg-amber-950'],
+[data-product='agentfabric'] [class~='bg-yellow-400'],
+[data-product='agentfabric'] [class~='bg-yellow-500'],
+[data-product='agentfabric'] [class~='bg-yellow-600'],
+[data-product='agentfabric'] [class~='bg-yellow-700'],
+[data-product='agentfabric'] [class~='bg-yellow-800'],
+[data-product='agentfabric'] [class~='bg-yellow-900'],
+[data-product='agentfabric'] [class~='bg-yellow-950'] {
+  background-color: var(--hx-warn) !important;
+}
+[data-product='agentfabric'] [class*='border-amber-'],
+[data-product='agentfabric'] [class*='border-yellow-'] {
+  border-color: var(--hx-warn-line) !important;
+}
+
+/* ---- decorative: everything else collapses onto the brand --------------- */
+[data-product='agentfabric'] [class*='text-blue-'],
+[data-product='agentfabric'] [class*='text-sky-'],
+[data-product='agentfabric'] [class*='text-indigo-'],
+[data-product='agentfabric'] [class*='text-violet-'],
+[data-product='agentfabric'] [class*='text-purple-'],
+[data-product='agentfabric'] [class*='text-fuchsia-'],
+[data-product='agentfabric'] [class*='text-pink-'],
+[data-product='agentfabric'] [class*='text-cyan-'],
+[data-product='agentfabric'] [class*='text-teal-'] {
+  color: var(--o-ink) !important;
+}
+/* `~=`, NOT `*=`. A substring match on the class ATTRIBUTE cannot see where
+ * one class stops and the next begins, and Tailwind puts the variant INSIDE
+ * the class name -- so `[class*='bg-blue-9']` matched `dark:bg-blue-900/30`
+ * and painted a DARK-mode background in LIGHT mode. On the Model Registry
+ * that put `--o-ink` on the background while `[class*='text-blue-']` put the
+ * same `--o-ink` on the text: every environment, visibility and type badge
+ * rendered as a solid orange block with its label invisible inside it.
+ *
+ * `bg-blue-50` was also a substring of `bg-blue-500`, so the light rule fired
+ * on dark shades as well and the two blocks fought by source order.
+ *
+ * `~=` matches a whole whitespace-separated token, which is exactly what a
+ * Tailwind class is. `dark:bg-blue-900/30` is one token and does not equal
+ * `bg-blue-900`, so a variant can no longer trigger a base-layer repaint.
+ * Shades are enumerated because `~=` has no prefix form; that is the cost of
+ * matching correctly.
+ *
+ * ONLY THE DECORATIVE HUES. green/emerald/lime/red/rose/amber/yellow are
+ * SEMANTIC here and are claimed by the ok/warn/error block above, which owns
+ * `--hx-ok*`, `--hx-err*` and `--hx-warn*`. Repainting those to brand orange
+ * would make "passed" and "failed" the same colour. */
+[data-product='agentfabric'] [class~='bg-blue-50'],
+[data-product='agentfabric'] [class~='bg-blue-100'],
+[data-product='agentfabric'] [class~='bg-blue-200'],
+[data-product='agentfabric'] [class~='bg-blue-300'],
+[data-product='agentfabric'] [class~='bg-sky-50'],
+[data-product='agentfabric'] [class~='bg-sky-100'],
+[data-product='agentfabric'] [class~='bg-sky-200'],
+[data-product='agentfabric'] [class~='bg-sky-300'],
+[data-product='agentfabric'] [class~='bg-indigo-50'],
+[data-product='agentfabric'] [class~='bg-indigo-100'],
+[data-product='agentfabric'] [class~='bg-indigo-200'],
+[data-product='agentfabric'] [class~='bg-indigo-300'],
+[data-product='agentfabric'] [class~='bg-violet-50'],
+[data-product='agentfabric'] [class~='bg-violet-100'],
+[data-product='agentfabric'] [class~='bg-violet-200'],
+[data-product='agentfabric'] [class~='bg-violet-300'],
+[data-product='agentfabric'] [class~='bg-purple-50'],
+[data-product='agentfabric'] [class~='bg-purple-100'],
+[data-product='agentfabric'] [class~='bg-purple-200'],
+[data-product='agentfabric'] [class~='bg-purple-300'],
+[data-product='agentfabric'] [class~='bg-fuchsia-50'],
+[data-product='agentfabric'] [class~='bg-fuchsia-100'],
+[data-product='agentfabric'] [class~='bg-fuchsia-200'],
+[data-product='agentfabric'] [class~='bg-fuchsia-300'],
+[data-product='agentfabric'] [class~='bg-pink-50'],
+[data-product='agentfabric'] [class~='bg-pink-100'],
+[data-product='agentfabric'] [class~='bg-pink-200'],
+[data-product='agentfabric'] [class~='bg-pink-300'],
+[data-product='agentfabric'] [class~='bg-cyan-50'],
+[data-product='agentfabric'] [class~='bg-cyan-100'],
+[data-product='agentfabric'] [class~='bg-cyan-200'],
+[data-product='agentfabric'] [class~='bg-cyan-300'],
+[data-product='agentfabric'] [class~='bg-teal-50'],
+[data-product='agentfabric'] [class~='bg-teal-100'],
+[data-product='agentfabric'] [class~='bg-teal-200'],
+[data-product='agentfabric'] [class~='bg-teal-300'] {
+  background-color: var(--o-100) !important;
+}
+
+/* The dark shades of the same decorative hues. */
+[data-product='agentfabric'] [class~='bg-blue-400'],
+[data-product='agentfabric'] [class~='bg-blue-500'],
+[data-product='agentfabric'] [class~='bg-blue-600'],
+[data-product='agentfabric'] [class~='bg-blue-700'],
+[data-product='agentfabric'] [class~='bg-blue-800'],
+[data-product='agentfabric'] [class~='bg-blue-900'],
+[data-product='agentfabric'] [class~='bg-blue-950'],
+[data-product='agentfabric'] [class~='bg-sky-400'],
+[data-product='agentfabric'] [class~='bg-sky-500'],
+[data-product='agentfabric'] [class~='bg-sky-600'],
+[data-product='agentfabric'] [class~='bg-sky-700'],
+[data-product='agentfabric'] [class~='bg-sky-800'],
+[data-product='agentfabric'] [class~='bg-sky-900'],
+[data-product='agentfabric'] [class~='bg-sky-950'],
+[data-product='agentfabric'] [class~='bg-indigo-400'],
+[data-product='agentfabric'] [class~='bg-indigo-500'],
+[data-product='agentfabric'] [class~='bg-indigo-600'],
+[data-product='agentfabric'] [class~='bg-indigo-700'],
+[data-product='agentfabric'] [class~='bg-indigo-800'],
+[data-product='agentfabric'] [class~='bg-indigo-900'],
+[data-product='agentfabric'] [class~='bg-indigo-950'],
+[data-product='agentfabric'] [class~='bg-violet-400'],
+[data-product='agentfabric'] [class~='bg-violet-500'],
+[data-product='agentfabric'] [class~='bg-violet-600'],
+[data-product='agentfabric'] [class~='bg-violet-700'],
+[data-product='agentfabric'] [class~='bg-violet-800'],
+[data-product='agentfabric'] [class~='bg-violet-900'],
+[data-product='agentfabric'] [class~='bg-violet-950'],
+[data-product='agentfabric'] [class~='bg-purple-400'],
+[data-product='agentfabric'] [class~='bg-purple-500'],
+[data-product='agentfabric'] [class~='bg-purple-600'],
+[data-product='agentfabric'] [class~='bg-purple-700'],
+[data-product='agentfabric'] [class~='bg-purple-800'],
+[data-product='agentfabric'] [class~='bg-purple-900'],
+[data-product='agentfabric'] [class~='bg-purple-950'],
+[data-product='agentfabric'] [class~='bg-fuchsia-400'],
+[data-product='agentfabric'] [class~='bg-fuchsia-500'],
+[data-product='agentfabric'] [class~='bg-fuchsia-600'],
+[data-product='agentfabric'] [class~='bg-fuchsia-700'],
+[data-product='agentfabric'] [class~='bg-fuchsia-800'],
+[data-product='agentfabric'] [class~='bg-fuchsia-900'],
+[data-product='agentfabric'] [class~='bg-fuchsia-950'],
+[data-product='agentfabric'] [class~='bg-pink-400'],
+[data-product='agentfabric'] [class~='bg-pink-500'],
+[data-product='agentfabric'] [class~='bg-pink-600'],
+[data-product='agentfabric'] [class~='bg-pink-700'],
+[data-product='agentfabric'] [class~='bg-pink-800'],
+[data-product='agentfabric'] [class~='bg-pink-900'],
+[data-product='agentfabric'] [class~='bg-pink-950'],
+[data-product='agentfabric'] [class~='bg-cyan-400'],
+[data-product='agentfabric'] [class~='bg-cyan-500'],
+[data-product='agentfabric'] [class~='bg-cyan-600'],
+[data-product='agentfabric'] [class~='bg-cyan-700'],
+[data-product='agentfabric'] [class~='bg-cyan-800'],
+[data-product='agentfabric'] [class~='bg-cyan-900'],
+[data-product='agentfabric'] [class~='bg-cyan-950'],
+[data-product='agentfabric'] [class~='bg-teal-400'],
+[data-product='agentfabric'] [class~='bg-teal-500'],
+[data-product='agentfabric'] [class~='bg-teal-600'],
+[data-product='agentfabric'] [class~='bg-teal-700'],
+[data-product='agentfabric'] [class~='bg-teal-800'],
+[data-product='agentfabric'] [class~='bg-teal-900'],
+[data-product='agentfabric'] [class~='bg-teal-950'] {
+  background-color: var(--o-ink) !important;
+}
+[data-product='agentfabric'] [class*='border-blue-'],
+[data-product='agentfabric'] [class*='border-sky-'],
+[data-product='agentfabric'] [class*='border-indigo-'],
+[data-product='agentfabric'] [class*='border-violet-'],
+[data-product='agentfabric'] [class*='border-purple-'],
+[data-product='agentfabric'] [class*='border-fuchsia-'],
+[data-product='agentfabric'] [class*='border-pink-'],
+[data-product='agentfabric'] [class*='border-cyan-'],
+[data-product='agentfabric'] [class*='border-teal-'] {
+  border-color: var(--o-100) !important;
+}
+
+/* Gradient stops the same way — the template tiles and hero blocks use them. */
+[data-product='agentfabric'] [class*='from-blue-'],
+[data-product='agentfabric'] [class*='from-sky-'],
+[data-product='agentfabric'] [class*='from-indigo-'],
+[data-product='agentfabric'] [class*='from-violet-'],
+[data-product='agentfabric'] [class*='from-purple-'],
+[data-product='agentfabric'] [class*='from-fuchsia-'],
+[data-product='agentfabric'] [class*='from-pink-'],
+[data-product='agentfabric'] [class*='from-cyan-'],
+[data-product='agentfabric'] [class*='from-teal-'] {
+  --tw-gradient-from: #ffefe1 !important;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+}
+[data-product='agentfabric'] [class*='to-blue-'],
+[data-product='agentfabric'] [class*='to-sky-'],
+[data-product='agentfabric'] [class*='to-indigo-'],
+[data-product='agentfabric'] [class*='to-violet-'],
+[data-product='agentfabric'] [class*='to-purple-'],
+[data-product='agentfabric'] [class*='to-fuchsia-'],
+[data-product='agentfabric'] [class*='to-pink-'],
+[data-product='agentfabric'] [class*='to-cyan-'],
+[data-product='agentfabric'] [class*='to-teal-'] {
+  --tw-gradient-to: #ffd3b2 !important;
+}
+/* Dark counterpart — these two are literal hex, not `var()`, so they do not
+   inherit the `.dark` flip the rest of this file gets automatically. Reuses
+   the same pale-peach-in-dark values as `--o-50`/`--o-100` in `helix.css`'s
+   `[data-product='agentfabric'] .dark` block, for the same reason stated
+   there: left pale, these are bright blocks on a dark page. */
+[data-product='agentfabric'] .dark [class*='from-blue-'],
+[data-product='agentfabric'] .dark [class*='from-sky-'],
+[data-product='agentfabric'] .dark [class*='from-indigo-'],
+[data-product='agentfabric'] .dark [class*='from-violet-'],
+[data-product='agentfabric'] .dark [class*='from-purple-'],
+[data-product='agentfabric'] .dark [class*='from-fuchsia-'],
+[data-product='agentfabric'] .dark [class*='from-pink-'],
+[data-product='agentfabric'] .dark [class*='from-cyan-'],
+[data-product='agentfabric'] .dark [class*='from-teal-'] {
+  --tw-gradient-from: #2a1b12 !important;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+}
+[data-product='agentfabric'] .dark [class*='to-blue-'],
+[data-product='agentfabric'] .dark [class*='to-sky-'],
+[data-product='agentfabric'] .dark [class*='to-indigo-'],
+[data-product='agentfabric'] .dark [class*='to-violet-'],
+[data-product='agentfabric'] .dark [class*='to-purple-'],
+[data-product='agentfabric'] .dark [class*='to-fuchsia-'],
+[data-product='agentfabric'] .dark [class*='to-pink-'],
+[data-product='agentfabric'] .dark [class*='to-cyan-'],
+[data-product='agentfabric'] .dark [class*='to-teal-'] {
+  --tw-gradient-to: #3a2417 !important;
+}
+
+/* NO DARK-SURFACE EXCEPTION.
+   An earlier version of this file carried one — `[class*='bg-blue-9']` etc.,
+   meant to stop a genuinely dark ground turning peach. It was wrong twice
+   over: attribute `*=` matches anywhere in the class STRING, so it caught
+   `dark:bg-blue-900/30` — a variant that never applies in light mode — and
+   painted every LLM and UAT chip near-black with orange text on it. Agent
+   Fabric renders light-mode only, so the `dark:` variants are inert and the
+   plain mapping above is sufficient. */
+/* ========================================================== page titles ===
+   Helix sets every page title in ITC Charter — one serif moment per screen,
+   and it is the single strongest signal that two screens belong to the same
+   product. Agent Fabric was setting them in Helvetica semibold at 18–22px,
+   which reads as a section heading, not a page.
+
+   Applied to `h1` because that is what this product uses for a page title
+   everywhere; dialogs and the canvas header use h2/h3 or spans, so they are
+   untouched. */
+[data-product='agentfabric'] h1 {
+  font-family: var(--font-serif);
+  font-weight: 400 !important;
+  font-size: clamp(1.625rem, 2.2vw, 2.125rem) !important;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+/* Section headings keep the sans, but pick up Helix's weight and colour so a
+   heading in one product does not look softer than the same heading in the
+   other. */
+[data-product='agentfabric'] h2 {
+  color: var(--ink);
+}
+
+/* A dialog's own title is a page title for the surface it owns — Helix sets
+   the New-lake drawer's heading in Charter, so the templates gallery and every
+   other modal here match it. */
+[data-product='agentfabric'] [role='dialog'] h2:first-of-type,
+[data-product='agentfabric'] [role='dialog'] [class*='DialogTitle'],
+[data-product='agentfabric'] [role='dialog'] [class*='text-2xl'] {
+  font-family: var(--font-serif);
+  font-weight: 400 !important;
+  letter-spacing: -0.012em;
+  color: var(--ink);
+}
+
+/* ======================================================= the templates ====
+   REMOVED, 2026-08-26 — this used to force every icon inside any dialog
+   whose ancestor matched `[class*='rounded']`/`[class*='h-14']`/
+   `[class*='h-12']` to one flat ink colour with `!important`. Those
+   substrings are not scoped to the templates gallery — they match any
+   rounded/sized element in ANY modal — so the rule was painting over
+   icon colour app-wide, the same shape of bug as the border-radius
+   "rule 1" removed from helix.css: a narrow visual fix for one screen
+   written broadly enough to leak everywhere else. Reported directly:
+   "the logos are getting overrided by some colours on new agent page."
+
+   `utils/styleUtils.ts`'s `swatchColors` now pairs each tile background
+   with its own on-brand text colour (`bg-accent text-primary`, etc.), so
+   icons already get a correct, on-brand colour from the component. This
+   rule was fighting that with `!important` instead of complementing it.
+   See `docs/superpowers/specs/2026-08-26-agentfabric-helix-design-unification-design.md`. */
+
+/* ========================================================= the swatches ===
+   `utils/styleUtils.ts` picks a tile colour for every template and every
+   agent card by hashing its name into `swatchColors` — six named tokens that
+   were neon fuchsia, orchid, plasma purple, electric blue, holo frost and
+   terminal green. On the templates gallery that is six saturated tiles above
+   the fold, and it is the first thing the eye lands on.
+
+   They are DECORATIVE: the hash is on the name, so the colour carries no
+   information the label does not already carry. Retoned to the brand ramp,
+   pale to deep, so the tiles still differ from one another without leaving
+   the palette. The class strings in styleUtils are untouched — only what the
+   tokens resolve to changes, so nothing has to be swept.
+
+   NOT TOUCHED: `nodeColors` in the same file. Those are FUNCTIONAL — a person
+   reads their canvas by node family, and collapsing `inputs` and `chains`
+   onto one orange makes two different node types identical at a glance. The
+   file says so, and there is a guard script for exactly this mistake. */
+[data-product='agentfabric'] {
+  --neon-fuschia: 14 91% 41%; /* #C52B09 */
+  --digital-orchid: 24 100% 91%; /* #FFE8D4 */
+  --plasma-purple: 17 98% 51%; /* #FD5108 */
+  --electric-blue: 20 100% 60%; /* #FF7A33 */
+  --holo-frost: 24 100% 96%; /* #FFF5ED */
+  --terminal-green: 25 100% 82%; /* #FFD5BB */
+  --cosmic-void: 220 6% 12%; /* near-black, for text on the pale swatches */
+}
+
+/* ================================================== the node palette ======
+   The component palette colours each category by its NODE FAMILY — the same
+   `nodeColors` map the canvas draws node borders from. That map is functional
+   and stays (see the note above the swatches): a person reads their canvas by
+   those families, and collapsing them onto one orange makes two node types
+   identical at a glance.
+
+   But the family only needs to be carried ONCE per row, so the LABEL drops
+   back to ink and the category list stops reading as nine competing colours.
+   The node border and the edge keep the family colour untouched — nothing
+   functional is lost.
+
+   THE LABEL ONLY, NOT EVERY SPAN. This matched `... disclosure- span`, which
+   is every span in the row — so when the row became a bar with a tinted icon
+   chip and a count pill, it flattened the glyph and the number to ink too and
+   the accent survived only as a background behind an ink-coloured icon. The
+   intent was always the LABEL, and the label is the only thing named here. */
+[data-product='agentfabric'] [data-testid^='disclosure-'] [data-slot='label'] {
+  color: var(--ink) !important;
+}
+
+/* THE RADIUS RULE IS GONE, DELIBERATELY.
+   `border-radius: 0 !important` squared these rows back when each one was a
+   flat line of text with a 2px rule down its left edge, where a corner would
+   have looked like a stray box. The row is now a deliberate bar — rounded,
+   banded and shadowed — and the override made it a rectangle regardless of
+   what the component asked for. It also predates the "un-square AgentFabric"
+   pass, which moved the product the other way. */
+
+/* ==========================================================================
+   THE CHROME · a white rail, orange for the selection      [mirrors Helix]
+   --------------------------------------------------------------------------
+   The same treatment carried across, so the two products share one chrome
+   rather than one palette. See the block of the same name in `helix.css` for
+   why the frame is neutral and the orange is spent only on the selected row.
+
+   Scoped to `[data-rail]` — the MAIN navigation rail only. Agent Fabric has two
+   other shadcn Sidebars: the flow builder's node palette and the Settings
+   sub-nav. Both stay as they are. The palette is a working surface like the
+   canvas rather than navigation, and in Helix second-level navigation is white
+   too.
+   ========================================================================== */
+[data-product='agentfabric'] [data-rail] [data-sidebar='sidebar'] {
+  background: var(--surface) !important;
+  border-right: 1px solid var(--g-200);
+}
+[data-product='agentfabric'] [data-rail] [data-sidebar='menu-button'] {
+  color: var(--g-800) !important;
+  font-weight: 500;
+}
+[data-product='agentfabric'] [data-rail] [data-sidebar='menu-button'] svg {
+  color: var(--g-700) !important;
+}
+[data-product='agentfabric'] [data-rail] [data-sidebar='menu-button']:hover {
+  background: var(--g-50) !important;
+  color: var(--ink) !important;
+}
+[data-product='agentfabric'] [data-rail] [data-sidebar='menu-button']:hover svg {
+  color: var(--g-800) !important;
+}
+/* THE ONE WARM THING — same four stacked signals as Helix. */
+[data-product='agentfabric'] [data-rail] [data-sidebar='menu-button'][data-active='true'],
+[data-product='agentfabric'] [data-rail] [data-sidebar='menu-button'][data-active='true']:hover {
+  background: var(--tint-strong) !important;
+  color: var(--ink) !important;
+  font-weight: 600;
+}
+[data-product='agentfabric'] [data-rail] [data-sidebar='menu-button'][data-active='true'] svg {
+  color: var(--o-ink) !important;
+}
+
+/* ---- the top band -----------------------------------------------------
+   Agent Fabric's header is not `[data-topbar]` — it is the app header
+   component, which carried no background of its own and therefore sat white
+   against a white rail. With the rail now white by design, the two surfaces
+   were indistinguishable and the header stopped reading as chrome.
+
+   Same grey as Helix, from the same token, so a person moving between the two
+   products sees one bar and not two that nearly match. */
+[data-product='agentfabric'] [data-testid='app-header'] {
+  background: var(--g-50);
+  border-bottom: 1px solid var(--g-200);
+}
+/* The controls in it invert the same way: white on grey, one height, a grey
+   hairline — so the bell, the separator and the identity chip read as one row
+   rather than three weights. */
+[data-product='agentfabric'] [data-testid='app-header'] [data-testid='user-profile-settings'] {
+  background: var(--surface);
+  border-color: var(--g-200);
+}
+[data-product='agentfabric'] [data-testid='app-header'] [data-testid='user-profile-settings']:hover {
+  border-color: var(--g-300);
+}

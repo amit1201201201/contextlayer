@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
+	 viewBox="0 0 70 53" style="enable-background:new 0 0 70 53;" xml:space="preserve" width="70" height="53">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #fd5108;
+      }
+      /* THE LETTERS FOLLOW THE TEXT COLOUR, THEY ARE NOT BLACK.
+
+         The exported file gave the letter path no fill at all, which defaults
+         to black. On the light header that looks correct by accident; in dark
+         mode the letters go black on a near-black bar and the logo reads as a
+         bare orange flame with nothing beside it.
+
+         `currentColor` is the fix rather than a second white file, because
+         this one SVG is imported in twelve places (header, loader, chat
+         avatars, login, delete-account) and a file swap would have to be made
+         -- and then remembered -- at every one of them. Inheriting the
+         parent's text colour means every surface already has the answer: dark
+         letters on light, light letters on dark, with no theme prop anywhere.
+
+         A CLASS, NOT AN ELEMENT SELECTOR. SVGR inlines this file, and a style
+         block inside an inlined SVG is NOT scoped to that SVG -- it applies to
+         the whole document. Selecting on the element name therefore matched
+         every path on the page, and each outline icon in the left navigation
+         (Projects, Review and Approval, Model Registry, Guardrails, Packages)
+         filled in solid black. A class only ever matches the path below.
+
+         NO ANGLE BRACKETS ANYWHERE IN THIS COMMENT, EITHER. svg-parser does
+         not know it is inside a CSS comment, so an element name written the
+         normal way is read as a real tag and the whole file fails to parse
+         with "Expected closing tag" -- which takes the entire app down, not
+         just the logo.
+
+         The flame keeps `.cls-1` and stays brand orange on both themes: it is
+         brand colour, not functional colour, and must not follow the text. */
+      .cls-letters {
+        fill: currentColor;
+      }
+    </style>
+  </defs>
+  <!-- Generator: Adobe Illustrator 28.7.0, SVG Export Plug-In . SVG Version: 1.2.0 Build 136)  -->
+  <g>
+    <g id="Layer_1">
+      <g id="Layer_1-2" data-name="Layer_1">
+        <path class="cls-letters" d="M51.7,30.3c-2.5.4-3.7,2.2-3.7,5.4s1.7,5.4,4.2,5.4,2.3-.4,4.6-1.5v2.6c-2.7,1.3-4.3,1.6-6.6,1.6s-4.1-.6-5.4-2c-1.4-1.4-2.1-3.3-2.1-5.3,0-4.6,3.4-7.7,8.4-7.7s5.6,1.5,5.6,3.7-1.1,2.4-2.6,2.4-1.5-.2-2.3-.7v-3.9h0ZM39.6,36.4c2.2-2.8,3-3.9,3-5.3s-1.1-2.5-2.5-2.5-1.7.4-2.1.9v5.7l-3.6,4.8v-11h-3.4l-5.7,9.5v-9.5h-2l-5.2,1.3v1.3l2.8.3v11.6h3.7l5.5-9v9h4l5.6-7.1h-.1ZM7.2,32c.8,0,1.3-.2,1.7-.2,2.4,0,3.7,1.6,3.7,4.6s-1.6,5.4-4.5,5.4-.4,0-.8,0v-9.7h0ZM7.2,43.4c.9,0,1.9,0,2.4,0,4.9,0,8-3.1,8-7.8s-2.3-6.9-5.5-6.9-2.3.3-4.9,1.9v-1.9h-1.5l-5.7,1.7v1.4h2.4v16.2l-2.1.5v1.3h9.3v-1.3l-2.4-.5v-4.7h0Z"/>
+        <path class="cls-1" d="M49.1,24.8h-15.5l2.6-4.4h15.5l-2.6,4.4ZM69.9,16h-15.5l-2.6,4.4h15.5l2.6-4.4Z"/>
+      </g>
+    </g>
+  </g>
+</svg>

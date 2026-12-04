@@ -1,0 +1,25 @@
+ apiVersion: v1
+ kind: ConfigMap
+ metadata:
+   name: ama-metrics-settings-configmap
+   namespace: kube-system
+ data:
+   schemaVersion: v1
+   configVersion: v1
+   prometheus-collector-settings: |
+     cluster_alias = "aks-mic-dev"
+   default-scrape-settings-enabled: |
+     kubelet = true
+     coredns = true
+     cadvisor = true
+     kubeproxy = true
+     apiserver = true
+     kubestate = true
+     nodeexporter = true
+     windowsexporter = false
+     windowskubeproxy = false
+     kpiebasic = true
+     prometheuscollectorhealth = false
+     podannotations = true
+   pod-annotation-based-scraping: |
+     podannotationnamespaceregex = ".*"

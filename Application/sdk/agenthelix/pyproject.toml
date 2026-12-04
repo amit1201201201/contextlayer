@@ -1,0 +1,41 @@
+[project]
+name = "agenthelix"
+version = "0.3.4"
+description = "Agent Helix CLI and SDK: describe, validate, run and deploy coded agents and apps."
+readme = "README.md"
+requires-python = ">=3.11"
+# One `pip install agenthelix` brings everything: the LangChain/LangGraph adapters (agenthelix.langchain,
+# agenthelix.patterns) and the OpenTelemetry export (agenthelix.trace, used only when OTEL_EXPORTER_OTLP_ENDPOINT is set).
+dependencies = [
+    "pydantic>=2.6,<3",
+    "pyyaml>=6.0",
+    "langchain-openai>=0.2",
+    "langgraph>=0.2",
+    "opentelemetry-sdk>=1.20",
+    "opentelemetry-exporter-otlp-proto-http>=1.20",
+]
+
+[project.optional-dependencies]
+# Kept so `agenthelix[langchain]` / `agenthelix[otel]` still install: everything is in the base install now.
+langchain = []
+otel = []
+
+[project.scripts]
+helix = "agenthelix.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "langchain-openai>=0.2", "langgraph>=0.2", "opentelemetry-sdk>=1.20"]   # the adapter tests
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agenthelix"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.uv]
+# Developers run the CLI on Windows: resolve only versions with Windows wheels (websockets 17.4 has none).
+required-environments = ["sys_platform == 'win32' and platform_machine == 'AMD64'"]

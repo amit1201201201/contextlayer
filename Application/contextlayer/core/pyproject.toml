@@ -1,0 +1,240 @@
+[project]
+name = "helix-core"
+version = "0.1.0"
+description = "Context Helix · core — graph, OKF, attestation, retrieval, Atlas, Autopilot, Connect, Pulse, Learn"
+requires-python = ">=3.11"
+
+# ---------------------------------------------------------------------------
+#  sqlmodel is FORBIDDEN as a dependency of this unit, and that is load-bearing
+#  rather than stylistic.
+#
+#  AgentCore calls SQLModel.metadata.create_all() at boot, from whatever models
+#  were imported into that process. `include_object` is an Alembic hook and has
+#  NO effect on create_all. So the Alembic filter and the private MetaData()
+#  defend DIFFERENT doors, and a reader who implements one and believes they
+#  are covered is wrong:
+#
+#    * include_object (see alembic/env.py) guards the migration AUTOGENERATOR
+#    * a private MetaData() on our own DeclarativeBase guards create_all
+#
+#  tests/conformance/test_no_sqlmodel.py fails the build if this package, or
+#  anything it imports, can reach sqlmodel.
+# ---------------------------------------------------------------------------
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "sqlalchemy>=2.0.30",
+    "alembic>=1.13",
+    "psycopg[binary]>=3.2",
+    "pgvector>=0.3.6",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.3",
+    # app/pulse/product.py -- cron expressions on a product's Pulse policy.
+    # A CORE dependency, not an extra: the scheduler runs in every deployment,
+    # and a `cron` policy in a build without it silently falls back to daily —
+    # a schedule that fires at the wrong time in a way nobody is told about.
+    "croniter>=2.0",
+    "PyYAML>=6.0.1",
+    "python-multipart>=0.0.9",
+    "sse-starlette>=2.1",
+    "redis>=5.0",
+    "httpx>=0.27",
+    "python-dateutil>=2.9",
+    "sqlglot>=25.0",       # governed consumption SQL AST validation
+    # CONTEXT AUTHORING ORCHESTRATION. LangGraph schedules the nine readers,
+    # the join and the synthesis pass; it never calls a model. Every completion
+    # still goes through the Model Catalogue slot, so the calls stay approved,
+    # metered and attributable — see `app/context/orchestrator.py`. No
+    # `langchain-openai` and no chat-model class is imported anywhere, which is
+    # what keeps that true rather than merely intended.
+    "langgraph>=1.0",
+    # document ingest (one pipeline, many doors)
+    "pypdf>=4.0",
+    "openpyxl>=3.1",
+    # LLM access is via the platform model-service; the provider SDK is used
+    # only by the local stub that stands in for it until :8001 exists.
+    "openai>=1.40",
+    # AUTHENTICATION, so not optional however lazily it is imported.
+    #
+    # `_principal_from_platform_cookie` verifies the control plane's RS256
+    # token against its JWKS. The import sits inside the function, which is why
+    # the service still STARTED without this declared -- and then answered
+    # ModuleNotFoundError: No module named 'jwt' on the first signed-in
+    # request, which reads like a broken session rather than a missing package.
+    # Every authenticated request reaches it.
+    "PyJWT>=2.8",
+    # Signature verification needs a crypto backend. PyJWT does not require one
+    # for HS256 and does for RS256, so leaving it implicit means the failure
+    # arrives only when a real token does.
+    "cryptography>=42.0",
+    # THE SECRET STORE, when the deployment names Azure Key Vault.
+    #
+    # Declared, not optional. `connect/vault.py` picks its provider from
+    # configuration, and a deployment configured for Key Vault that discovers the
+    # SDK is absent finds out at the first connector read -- mid-compile, with a
+    # credential it cannot unwrap -- rather than at start-up. The platform
+    # services already carry these for the same reason.
+    #
+    # The local Fernet provider remains and needs neither package, so a
+    # deployment that never sets a vault URL simply does not use them.
+    "azure-identity>=1.17",
+    "azure-keyvault-secrets>=4.8",
+]
+
+[project.optional-dependencies]
+# CONNECTORS AND THE GRAPH TOOLCHAIN, declared but not installed by default.
+#
+# Every one of these is imported INSIDE the function that needs it, so the
+# service runs, migrates and serves without them -- a deployment that reads
+# only Postgres should not carry a document-conversion stack. Being lazy is
+# not the same as being undeclared, though: until now nothing recorded what a
+# working S3 or SPARQL path actually needs, so the requirement surfaced as a
+# ModuleNotFoundError from a route rather than as an install step.
+#
+#   pip install -e ".[connectors,graph]"      # everything below
+connectors = [
+    "azure-identity>=1.17", # PostgreSQL/SQL Server managed identity
+    "azure-storage-blob>=12.19", # app/connect/azure_blob.py
+    "boto3>=1.34",          # app/connect/objectstore.py  -- S3 and compatibles
+                             #   also app/connect/aws_iam.py -- RDS/Aurora IAM auth tokens
+    "botocore>=1.34",       #   its error types, caught by name
+    "google-auth>=2.30",    # app/connect/gcp_iam.py      -- Cloud SQL IAM auth tokens
+    "google-cloud-storage>=2.14", # app/connect/gcs.py
+    "google-cloud-bigquery>=3.25", # app/connect/bigquery.py
+    "snowflake-connector-python>=3.12", # app/connect/snowflake.py
+    "databricks-sdk>=0.35", # app/connect/databricks.py -- discover() only
+    "databricks-sql-connector>=3.5", # app/connect/databricks.py -- profile/read/capture
+    "box-sdk-gen>=1.5", # app/connect/box.py
+    "dropbox>=12.0", # app/connect/dropbox_connector.py
+    # app/connect/oracle.py -- Oracle's own driver, pure-Python "thin mode" by
+    # default (no Oracle Instant Client install needed, unlike pyodbc/msodbcsql
+    # above). "thick mode" (Instant Client) is opt-in and not used here.
+    "oracledb>=2.4",
+    "paramiko>=3.4",         # app/connect/sftp.py         -- SSH/SFTP client
+    "pyarrow>=14.0",         # app/connect/tabular_files.py -- Parquet read support
+    "pymongo>=4.8",         # app/connect/mongodb.py
+    "pymysql>=1.1",         # app/connect/mysql.py        -- the mysql+pymysql:// driver
+    "slack-sdk>=3.27",      # app/connect/slack.py
+    # app/connect/sqlserver.py -- Microsoft's own ODBC driver, not a
+    # third-party wrapper. Needs the system ODBC Driver 18 for SQL Server
+    # installed separately (winget/apt/brew "msodbcsql18") -- pyodbc binds to
+    # it at runtime and does not vendor it.
+    "pyodbc>=5.1",
+    "python-docx>=1.1",     # app/connect/files.py        -- .docx ingest
+    "extract-msg>=0.48",    # app/connect/documents.py    -- Outlook .msg ingest
+    "docling>=2.0",         # app/connect/documents.py    -- layout-aware PDF
+    "docling-core>=2.0",    #   its document model
+    # torch/torchvision are docling's own transitive dependencies (its layout
+    # model), never imported directly here. Declared explicitly, pinned to no
+    # particular version, SOLELY so the [tool.uv.sources] override below can
+    # see them -- uv only honors a source override for a package that is a
+    # direct project dependency, not one pulled in purely through a
+    # third-party package's metadata. Without this line the override is
+    # silently ignored and uv installs the default CUDA build instead.
+    "torch",
+    "torchvision",
+]
+graph = [
+    "rdflib>=7.0",          # app/graph/rdf_import.py
+    "pyoxigraph>=0.4",      # app/compile/rdf_store.py, app/graph/rdf_export.py
+    "pyshacl>=0.26",        # app/graph/shapes.py         -- SHACL validation
+    "networkx>=3.3",        # graph diagnostics, proposal-only (see docs)
+    # THE BOLT DRIVER COMES WITH `graph` NOW, and the note below records why the
+    # two used to be separate. The separation was correct in principle and wrong
+    # in practice for this deployment: the image builds with
+    # `EXTRAS="connectors,graph,semantic"` (Dockerfile), so `neo4j` was never
+    # installed anywhere, and `method_neo4j` -- which imports the driver INSIDE
+    # its functions, deliberately, so the registry can still list it -- reported
+    # "the neo4j driver is not installed" on every deployed graph product.
+    #
+    # A self-reference rather than a copied pin: `neo4j` below stays the single
+    # place the version is stated, so a deployment that wants ONLY the driver
+    # can still ask for it and the two can never disagree.
+    "helix-core[neo4j]",
+]
+
+# THE NEO4J COMPILATION METHOD, in an extra of its own rather than folded into
+# `graph` above. The two are unrelated choices: a deployment that wants RDF
+# export has no reason to carry a Bolt driver, and one that compiles into Neo4j
+# has no reason to carry a SHACL validator. Folding them together would make
+# either install pull both.
+#
+# Imported inside the functions that use it (app/compile/neo4j_store.py), so
+# `method_neo4j` still imports for the registry without the driver present --
+# which is what lets the picker say "the neo4j driver is not installed" instead
+# of failing to list the method at all.
+neo4j = [
+    "neo4j>=5.20",          # app/compile/neo4j_store.py  -- the official Bolt driver
+]
+
+# THE DETERMINISTIC STAGES that run BEFORE the model is asked anything.
+#
+# Every one of these replaces work a language model is currently doing badly
+# and expensively: fuzzy name matching, encoding detection, language
+# identification. They are cheap, deterministic and testable, which is the
+# whole argument for them -- an LLM asked to decide whether "Ltd" and
+# "Limited" are the same company gives a different answer on Tuesday.
+#
+# Optional, and the code must say so out loud when they are absent. See
+# app/graph/column_lineage.available() for the contract every capability probe
+# in this package follows: (bool, reason) -- never a silent fallback, and never
+# an error message that blames the operator for a package they were told was
+# optional.
+semantic = [
+    "rapidfuzz>=3.9",       # candidate blocking and name similarity
+    "chardet>=5.2",         # encoding detection before decode, not after
+    "langdetect>=1.0.9",    # language tagging for SKOS labels
+]
+
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "anyio>=4.4",
+    "moto[s3]>=5.0",        # tests/connect/test_s3_minio.py -- mocked AWS, no real bucket needed
+]
+
+# torch/torchvision arrive transitively via docling (the `connectors` extra's
+# PDF layout model). PyPI's default wheel for them is the CUDA build, which
+# drags in ~2.2GB of NVIDIA toolkit packages (cublas, cudnn, cusolver, nccl,
+# triton, ...) that this service never uses -- nothing here runs on a GPU
+# node, and pulling them blew the build agent's disk mid-COPY. Pinning both to
+# the CPU-only PyTorch index keeps the image a fraction of that size.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchvision = { index = "pytorch-cpu" }
+
+# The CPU-only index above publishes Linux wheels only. uv.lock resolves for
+# every platform by default, so without this the override has no candidate on
+# macOS/Windows and uv silently falls back to the default (CUDA) PyPI wheel
+# for every platform, including Linux. This service only ever runs inside the
+# Docker image built by Dockerfile_Contextlayer -- Linux -- so narrowing the
+# resolution universe to match is correct, not just a workaround.
+[tool.uv]
+environments = [
+    "sys_platform == 'linux'",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+markers = [
+    "conformance: structural assertions that fail the build, not the feature",
+    "requires_db: needs a live PostgreSQL with the helix_ lineage applied",
+    "graph: concepts, edges, the type registry and the ontology catalogue",
+    "pulse: change capture and the derivation loop",
+    "rules: executable decision rules and their evaluator",
+    "gateway: the consumption door — identity, scopes, masking, metering",
+    "okf: Open Knowledge Format reader, writer, conformance and health",
+]

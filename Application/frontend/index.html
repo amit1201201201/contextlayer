@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- The PwC mark, 256x256 and already square, so it needs no crop.
+         Referenced out of src/ rather than copied into public/: Vite rewrites
+         and hashes assets linked from index.html, so this is the SAME file the
+         console renders, not a second copy that can drift when the brand pack
+         is updated. -->
+    <link rel="icon" type="image/png" href="/pwc-logo.png" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/pwc-logo.png" />
+    <title>PwC Core Platform</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/shell/main.tsx"></script>
+  </body>
+</html>

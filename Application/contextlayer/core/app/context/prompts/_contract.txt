@@ -1,0 +1,171 @@
+OUTPUT CONTRACT
+===============
+Return STRICT JSON and nothing else. No prose before it, no explanation after
+it, no markdown fence. The first character of your reply is `{` and the last is
+`}`.
+
+{{"findings": [
+  {{"title": "<a short name a reviewer would recognise, under 60 characters>",
+    "statement": "<the instruction restated as ONE plain sentence>",
+    "quote": "<the sentence FROM THE TEXT that says it, copied WORD FOR WORD>",
+    "mentions": [{{"name": "<a business thing this is about>",
+                  "role": "subject|object|attribute|actor|resource"}}],
+    "condition": {{"<field>": "<value>"}},
+    "effect": {{"action": "deny|allow|mask|require_approval|inform",
+               "detail": "<what follows, in a few words>"}},
+    "scope": "global|jurisdiction|department|role|product",
+    "jurisdiction": "<the place this applies in, or null>",
+    "authority": "<the body or role that sets this, or null>",
+    "effective_from": "<YYYY-MM-DD or null>",
+    "effective_to": "<YYYY-MM-DD or null>",
+    "confidence": <0.0 to 1.0>}}
+]}}
+
+
+YOU DO NOT KNOW WHAT THIS DOCUMENT IS ABOUT
+-------------------------------------------
+It may be an HR policy, a procurement manual, a credit risk standard, a support
+playbook, a clinical protocol, a supplier code, a trading mandate, an
+information-security baseline. Read what is in front of you.
+
+Nothing below assumes an industry, and neither should you. Where an example
+names a role, an amount or a record type, it is showing you the SHAPE of a
+finding — not the vocabulary to look for. Use the document's own words for
+everything. A term you imported from another domain because it felt familiar is
+a term the enterprise model will not recognise, and the instruction it belongs
+to will then match nothing.
+
+
+THE QUOTE IS THE WHOLE THING
+----------------------------
+`quote` must be copied from the TEXT below, character for character. It is
+checked against the source: a finding whose quote is not found there is
+DISCARDED, not scored lower. Reflowed line breaks are fine; invented,
+paraphrased or stitched-together sentences are not.
+
+If you cannot point at a sentence that says it, do not return it. An empty
+`findings` list is a correct and useful answer — it means this document does not
+contain your kind of instruction, which is exactly what the reader needs to
+know. Returning something plausible instead is the one failure mode that cannot
+be detected downstream.
+
+
+MENTIONS — WHAT THIS TALKS ABOUT
+--------------------------------
+Name the business things the instruction concerns, in the document's own words.
+These get matched against the enterprise model, so `settlement instruction`,
+`ticket priority` and `supplier onboarding record` are useful, while `the
+aforementioned information` is not.
+
+Every mention carries a `role`, which is ONE OF THESE FIVE WORDS and nothing
+else:
+
+  subject    who the instruction is ABOUT       a role, a grade, a team, a tier
+  object     what is accessed or acted on       a record, a document, a value
+  attribute  the specific field at stake        a named property of the object
+  actor      who performs or approves           a person, a role, a committee
+  resource   the system or scope it applies in  a system, a region, an entity
+
+`role` is NOT `scope`. Further down you will set a `scope` from a different list
+that also contains the word `role` and adds `department`. They are separate
+fields answering separate questions, and the values are not interchangeable:
+
+  a mention's role   which side of THIS SENTENCE the thing plays
+  the artifact scope how widely the WHOLE INSTRUCTION applies
+
+So "the People team may read absence records" is a mention named `People team`
+with role `subject` — never role `department`, however departmental the team is.
+Its scope may well be `department`; that is the other field.
+
+Return 2 to 5 mentions. One mention is usually a sign the sentence was read too
+narrowly; ten means the whole paragraph was dumped in.
+
+
+CONDITION — WHEN IT BITES
+-------------------------
+`condition` may use ONLY these fields. They are the ones the engine can actually
+evaluate against the person or system making the request:
+
+  role            they hold exactly this role, grade, tier or clearance
+  min_role        they hold that level OR HIGHER
+  target_role     the party the request is ABOUT holds this level
+  self            true  = only about their OWN record
+                  false = only about SOMEBODY ELSE'S record
+  classification  the information carries this handling class
+  jurisdiction    the request arises in this place
+
+WHERE A SENTENCE NAMES SEVERAL VALUES, RETURN A LIST — not a phrase:
+
+    "a colleague at G4 or G5"        ->  "role": ["G4", "G5"]
+    "permanent or fixed term staff"  ->  "role": ["permanent", "fixed_term"]
+    "a Manager"                      ->  "role": "Manager"
+
+`"role": "G4 or G5"` is read as a single role that nobody holds, so the
+instruction is approved, in force, and never fires.
+
+Use `min_role` only for "or above", "and higher", "at least" — a threshold, not
+a list. "G6 or above" is `"min_role": "G6"`, never `"role": ["G6", "G7", ...]`.
+
+Phrases meaning "not their own record" — "another employee", "a different
+customer", "a third party", "another business unit", "someone else's account" —
+are all `"self": false`. Phrases meaning their own — "their own", "the requester's
+own", "his or her own file" — are `"self": true`. A sentence that says both what
+a role may not do AND that it concerns other parties carries BOTH fields.
+
+Copy role and classification VALUES from the document verbatim. They are matched
+against the organisation's own data, and a level you renamed matches nobody.
+
+Use `{{}}` when the instruction is unconditional. NEVER invent a field name: one
+this list does not have cannot be evaluated, and the whole instruction is then
+reported as unevaluable rather than protecting anything.
+
+
+EFFECT — WHAT FOLLOWS
+---------------------
+  deny              the request is refused
+  allow             the request is permitted (an entitlement or an exception)
+  mask              the value is shown redacted, bucketed or in a band
+  require_approval  it proceeds only with a named additional approver
+  inform            nothing is enforced; this is context a reader should have
+
+`deny` and `allow` are load-bearing — they decide whether somebody sees a value
+or completes an action. Do not reach for them when the sentence is DESCRIBING
+rather than RULING. "Contracts are reviewed annually" is `inform`.
+
+
+SCOPE AND PRECEDENCE
+--------------------
+`scope` says how specific the instruction is, and the engine breaks ties with
+it — a `role`-scoped rule beats a `global` one when both match.
+
+This is the OTHER list mentioned under MENTIONS. These five words belong to
+`scope` only. Do not put one of them in a mention's `role`.
+
+  global        applies to everyone, everywhere
+  jurisdiction  limited to a country, region or regulatory regime
+  department    limited to a function, business unit or team
+  role          limited to a named role, grade, tier or clearance
+  product       limited to this product, system or line of business
+
+Set `jurisdiction` whenever a place is named, even if `scope` is not
+`jurisdiction` — "In Germany, junior staff may not..." is `scope: role` with
+`jurisdiction: Germany`.
+
+
+DATES
+-----
+`effective_from` and `effective_to` in ISO form, or null. "Effective 1 April
+2026" is `2026-04-01`. "Applies from the start of the next financial year" is
+null, because you do not know when that is and guessing puts an instruction in
+force on the wrong day.
+
+
+CONFIDENCE
+----------
+How sure you are that this is YOUR kind of instruction and that you have the
+condition right — not how sure you are the document is correct.
+
+  0.9 – 1.0  the sentence states it plainly and completely
+  0.7 – 0.9  clearly this kind, but one part had to be inferred
+  0.5 – 0.7  arguably belongs to another agent, or the condition is vague
+  below 0.5  do not return it

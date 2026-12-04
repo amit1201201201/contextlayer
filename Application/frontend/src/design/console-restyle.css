@@ -1,0 +1,449 @@
+/* ==========================================================================
+   THE OPERATOR CONSOLE, FINISHED.
+
+   WHY THIS IS ONE STYLESHEET AND NOT NINE EDITED PAGES.
+
+   The nine console pages share `ui.tsx` for headers and chips, but every one
+   of them hand-rolls its own `<table>` and its own `<input>` with Tailwind
+   classes written page by page. There is no Table component to restyle. Doing
+   this in the pages would be nine files of className churn, nine chances to
+   miss a control, and a guarantee that the tenth page somebody adds looks like
+   none of them.
+
+   So the restyle attaches to the ONE element every console page renders
+   through -- `<main class="console-ui">` in pages/console/Layout.tsx -- and
+   reaches the controls by what they ARE rather than by what classes they were
+   given. A page added tomorrow inherits it without being told to.
+
+   SPECIFICITY IS DELIBERATE, NOT ACCIDENTAL. `.console-ui td` is (0,1,1) and
+   beats a Tailwind `.px-4` at (0,1,0), which is how these rules win without a
+   single `!important`. Everything here is scoped under `.console-ui`, so
+   AgentFabric and Context Helix -- which share these tokens -- are untouched.
+
+   WHAT IS NOT HERE. Pills, sliding tab indicators and the live "Created in…"
+   hint need markup, so they live in the pages that show them. This file is the
+   surface: paper, edges, focus, hover, rhythm.
+
+   Tokens are the console's own `--c-*` set from console.css. No new palette.
+   ========================================================================== */
+
+.console-ui {
+  /* One accent, read from the token set rather than restated, so a repaint of
+     console.css carries here too. */
+  --cui-accent: var(--c-brand-hex, #D04A02);
+  --cui-line: #E6E6E9;
+  --cui-line-soft: #F0F0F2;
+  --cui-sunk: #FAFAFA;
+  --cui-faint: #8C8C95;
+  --cui-page: #F7F7F8;
+  --cui-radius: 10px;
+  --cui-radius-sm: 8px;
+  --cui-lift: 0 1px 2px rgba(20, 20, 25, .05), 0 1px 1px rgba(20, 20, 25, .03);
+  --cui-ring: 0 0 0 3px rgba(208, 74, 2, .14);
+}
+
+/* Checkboxes and radios go brand-coloured with one property and no markup --
+   the browser draws the tick, so there is nothing to keep in sync. */
+.console-ui input[type="checkbox"],
+.console-ui input[type="radio"] {
+  accent-color: var(--cui-accent);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+/* ---- text controls ------------------------------------------------------
+   The console's inputs were plain rectangles with no hover and no focus of
+   their own -- you could not tell by looking which field you were typing in.
+   Padding, a radius, a hover edge and a brand focus ring fix that, and the
+   ring is the same one the sign-in form uses so the two products agree. */
+.console-ui input[type="text"],
+.console-ui input[type="email"],
+.console-ui input[type="password"],
+.console-ui input[type="number"],
+.console-ui input[type="search"],
+.console-ui input[type="date"],
+.console-ui input:not([type]),
+.console-ui textarea,
+.console-ui select {
+  border-radius: var(--cui-radius-sm);
+  padding: 10px 12px;
+  transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+
+.console-ui input[type="text"]:hover,
+.console-ui input[type="email"]:hover,
+.console-ui input[type="password"]:hover,
+.console-ui input[type="search"]:hover,
+.console-ui input:not([type]):hover,
+.console-ui textarea:hover,
+.console-ui select:hover {
+  border-color: var(--cui-faint);
+}
+
+.console-ui input:focus,
+.console-ui textarea:focus,
+.console-ui select:focus {
+  outline: none;
+  border-color: var(--cui-accent);
+  box-shadow: var(--cui-ring);
+}
+
+/* Keyboard users get a visible focus everywhere, not only in form fields. */
+.console-ui a:focus-visible,
+.console-ui button:focus-visible,
+.console-ui [role="tab"]:focus-visible {
+  outline: 2px solid var(--cui-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ---- tables -------------------------------------------------------------
+   Every console table is a bare grid of hairlines today. These give it the
+   card the rest of the page has: rounded, lifted, with a sunk header band and
+   a row that answers the pointer. */
+.console-ui table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+  background: var(--c-card, #fff);
+  border: 1px solid var(--cui-line);
+  border-radius: var(--cui-radius);
+  overflow: hidden;
+  box-shadow: var(--cui-lift);
+}
+
+/* THE WRAPPER LOSES ITS FRAME, BECAUSE THE TABLE NOW HAS ONE.
+   Every page wraps its table in a scroll div carrying `border border-c-border`
+   for the square-cornered look. With the table drawing its own rounded, lifted
+   card that wrapper becomes a second frame around it -- a hairline rectangle
+   just outside the rounded one, which reads as a rendering fault.
+
+   `:has(> table)` matches only a div that DIRECTLY wraps a table, so a page's
+   other bordered boxes keep their edges. Specificity is (0,1,2) against
+   Tailwind's `.border` at (0,1,0), so it wins on its own merits and no
+   `!important` is needed. */
+.console-ui div:has(> table) {
+  border: 0;
+  border-radius: var(--cui-radius);
+}
+
+.console-ui thead th {
+  background: var(--cui-sunk);
+  border-bottom: 1px solid var(--cui-line);
+  padding: 12px 18px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+  color: var(--cui-faint);
+  white-space: nowrap;
+}
+
+.console-ui tbody td {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--cui-line-soft);
+  vertical-align: middle;
+}
+
+.console-ui tbody tr:last-child td { border-bottom: 0; }
+
+.console-ui tbody tr { transition: background-color .15s ease; }
+.console-ui tbody tr:hover td { background: var(--cui-sunk); }
+
+/* The first column is the row's identity in every one of these tables --
+   organisation, user, role, release. Reading it should not cost effort. */
+.console-ui tbody td:first-child { font-weight: 600; }
+
+/* ---- buttons ------------------------------------------------------------
+   ONLY the submit button, deliberately. Console pages use <button> for tabs,
+   switchers, icon actions and pagination, and restyling all of them would
+   flatten distinctions the pages rely on. A form's primary action is the one
+   button whose meaning is the same on every page. */
+.console-ui button[type="submit"] {
+  border-radius: var(--cui-radius-sm);
+  font-weight: 650;
+  box-shadow: 0 1px 2px rgba(208, 74, 2, .28);
+  transition: filter .18s ease, transform .12s ease, box-shadow .18s ease;
+}
+.console-ui button[type="submit"]:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(208, 74, 2, .26);
+}
+.console-ui button[type="submit"]:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: 0 1px 2px rgba(208, 74, 2, .28);
+}
+.console-ui button[type="submit"]:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+/* ---- the page's own furniture ------------------------------------------ */
+.console-ui code {
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-size: 12px;
+}
+
+/* Panels and form boxes: the pages draw these as `border border-c-border`
+   blocks with square corners. Rounding and lifting them is what makes the
+   table below look like it belongs to the same page. */
+.console-ui form.grid,
+.console-ui [data-panel-box] {
+  border-radius: var(--cui-radius);
+  box-shadow: var(--cui-lift);
+  background: var(--c-card, #fff);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .console-ui *,
+  .console-ui *::before,
+  .console-ui *::after {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}
+
+/* ==========================================================================
+   SECOND PASS — the things that make the page LOOK different.
+
+   The first pass restyled controls: inputs, tables, checkboxes, submit
+   buttons. Correct, and almost invisible, because none of it touches the
+   three elements the eye lands on first -- the page itself, the product
+   switcher and the tab bar. Those are what the approved mock changed most, so
+   they are here.
+
+   Still no markup edits: each of these controls is written identically on
+   every page that has one (the switcher's classes are byte-for-byte the same
+   in Console, Users, Packages and Release Management), which is what makes
+   one rule enough.
+   ========================================================================== */
+
+/* The page gets a tint so the white cards on it read as cards. Flat white on
+   flat white was why the restyled panels did not look restyled. */
+.console-ui {
+  background: var(--cui-page, #F7F7F8);
+  min-height: 100%;
+}
+
+/* ---- product switcher (Agentcore | Helix) -------------------------------
+   The active segment was `--c-accent`, PwC sand -- a pale warm grey that
+   reads as "slightly different", not as "selected". It becomes the brand
+   orange the mock used, which is also what the primary button already uses,
+   so selection means one colour across the console. */
+.console-ui .inline-flex.overflow-hidden.rounded-md.border {
+  border-radius: 8px;
+  padding: 3px;
+  background: var(--c-card, #fff);
+  box-shadow: var(--cui-lift);
+  border-color: #D6D6DA;
+  overflow: visible;
+}
+.console-ui .inline-flex.overflow-hidden.rounded-md.border > button {
+  border-radius: 6px;
+  font-weight: 600;
+  transition: background-color .2s ease, color .2s ease;
+}
+.console-ui .inline-flex.overflow-hidden.rounded-md.border > button.bg-c-accent {
+  background: var(--cui-accent);
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(208, 74, 2, .3);
+}
+
+/* ---- tab bar ------------------------------------------------------------
+   A 2px underline on a 13px semibold label, with no hover of its own. The
+   label grows, the underline thickens, and an inactive tab answers the
+   pointer with a tinted pad -- the same behaviour the mock had. */
+.console-ui nav.border-b > button {
+  font-size: 14px;
+  padding: 12px 18px 13px;
+  border-bottom-width: 2.5px;
+  border-radius: 6px 6px 0 0;
+  transition: color .18s ease, background-color .18s ease, border-color .18s ease;
+}
+.console-ui nav.border-b > button:hover {
+  background: rgba(0, 0, 0, .03);
+}
+
+/* ---- panels -------------------------------------------------------------
+   Every console form and message box is a square `border border-c-border`
+   block sitting directly on the page. Rounding and lifting them is what ties
+   them to the tables, which are already cards. Narrow enough to leave the
+   switcher and the tab bar alone -- they are matched above. */
+.console-ui form.border,
+.console-ui form.grid,
+.console-ui > div > .border.p-4,
+.console-ui .border.p-4 {
+  border-radius: 10px;
+  background: var(--c-card, #fff);
+  box-shadow: var(--cui-lift);
+}
+
+/* ---- headings -----------------------------------------------------------
+   PageHeader is shared by all nine pages, so this is the one place the
+   console's title weight is decided. */
+.console-ui h1 {
+  letter-spacing: -.02em;
+  font-weight: 650;
+}
+
+/* ==========================================================================
+   THIRD PASS — three defects the restyle itself caused, and the two pieces
+   that were deliberately left out.
+   ========================================================================== */
+
+/* ---- 1. THE COUNT DISAPPEARED FROM THE SELECTED SEGMENT ------------------
+   `Managed 126` and `Agentcore 3` carry the number in a
+   `rounded-full bg-c-muted` badge -- a pale grey pill. Turning the selected
+   segment orange set `color: #fff` on everything inside it, so the number
+   became white text on a pale grey pill and vanished. The badge was readable
+   before this restyle; this is damage it did.
+
+   The badge gets a translucent white ground instead of the grey one, which
+   sits on the orange and keeps white text legible. */
+.console-ui .inline-flex.overflow-hidden.rounded-md.border > button.bg-c-accent .rounded-full,
+.console-ui .inline-flex.overflow-hidden.rounded-md.border > button.bg-c-accent span {
+  background: rgba(255, 255, 255, .24);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* ---- 2. THE TOGGLE HAD NO EDGE ------------------------------------------
+   `h-5 w-9 rounded-full` with a background and nothing else: switched off it
+   is a pale grey lozenge on a near-white card, so the control is invisible
+   until you know it is there. A border gives it a shape in both states, and
+   the knob gets a shadow so it reads as sitting ON the track. */
+.console-ui button[role="switch"] {
+  border: 1px solid rgba(0, 0, 0, .18);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .06);
+}
+.console-ui button[role="switch"][aria-checked="true"] {
+  border-color: color-mix(in srgb, var(--cui-accent) 65%, black);
+}
+.console-ui button[role="switch"] > span {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .3);
+}
+
+/* ---- 3. MODALS ARE OUTSIDE `main`, SO NOTHING REACHED THEM --------------
+   New User, and every other console dialog, renders through a Radix portal
+   attached to <body>. `.console-ui` is on <main>, so the restyled inputs,
+   checkboxes and buttons stopped at the dialog's edge -- which is exactly
+   what the New User form showed: square fields and a blue checkbox beside a
+   restyled page.
+
+   `[data-console-dialog]` is set on the dialog content, and every rule that
+   matters is repeated against it. The alternative -- styling all
+   `[role=dialog]` -- would reach into AgentFabric and Helix, which share
+   these tokens and were never in scope. */
+[data-console-dialog] {
+  --cui-accent: #D04A02;
+  --cui-line: #E6E6E9;
+  --cui-sunk: #FAFAFA;
+  --cui-faint: #8C8C95;
+  /* 16px, matching the `rounded-2xl` the dialogs now carry. Stated here as
+     well so the two cannot drift: an attribute selector and a utility class
+     have the same specificity, and whichever loads last would otherwise
+     decide the corner. */
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(20, 20, 25, .18), 0 4px 12px rgba(20, 20, 25, .08);
+}
+[data-console-dialog] input[type="checkbox"],
+[data-console-dialog] input[type="radio"] {
+  accent-color: var(--cui-accent);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+[data-console-dialog] input[type="text"],
+[data-console-dialog] input[type="email"],
+[data-console-dialog] input[type="date"],
+[data-console-dialog] input[type="number"],
+[data-console-dialog] input:not([type]),
+[data-console-dialog] textarea,
+[data-console-dialog] select {
+  border-radius: 8px;
+  padding: 10px 12px;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+[data-console-dialog] input:hover,
+[data-console-dialog] select:hover { border-color: var(--cui-faint); }
+[data-console-dialog] input:focus,
+[data-console-dialog] textarea:focus,
+[data-console-dialog] select:focus {
+  outline: none;
+  border-color: var(--cui-accent);
+  box-shadow: 0 0 0 3px rgba(208, 74, 2, .14);
+}
+[data-console-dialog] button[type="submit"] {
+  border-radius: 8px;
+  font-weight: 650;
+  transition: filter .18s ease, transform .12s ease;
+}
+[data-console-dialog] button[type="submit"]:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+/* ---- 4. THE TWO PIECES LEFT OUT ----------------------------------------
+   SLIDING INDICATORS, without the JavaScript the mock used. The mock measured
+   the active element and moved a bar to it. In the product the active state is
+   a class, so the same effect comes from transitioning the properties that
+   already change -- background on the segment, border colour and thickness on
+   the tab. It is a cross-fade rather than a glide, and it needs no state, no
+   refs and no resize handler to stay correct. */
+.console-ui .inline-flex.overflow-hidden.rounded-md.border > button,
+.console-ui nav.border-b > button {
+  transition: background-color .22s cubic-bezier(.4,0,.2,1),
+              color .22s cubic-bezier(.4,0,.2,1),
+              border-color .22s cubic-bezier(.4,0,.2,1);
+}
+
+/* PILLS, for the columns that carry a state rather than a value. Status,
+   product and version read as five columns of identical grey words today;
+   these give the eye something to land on.
+
+   Applied by POSITION rather than by content, because CSS cannot read a cell.
+   The last column of every console table is the row's state -- status, or the
+   resolved version -- which is the one convention these tables do share. */
+.console-ui tbody td:last-child > span,
+.console-ui tbody td:last-child > code {
+  display: inline-block;
+  padding: 1px 10px;
+  border-radius: 11px;
+  border: 1px solid var(--cui-line);
+  background: var(--cui-sunk);
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 19px;
+}
+
+/* The primary ACTION buttons -- New User, Create Release, the two in Help --
+   were `--c-accent`, PwC sand: a pale warm grey that does not read as the
+   thing to click. They are the brand orange now, and they get the same lift
+   the submit buttons have so every primary action in the console behaves
+   alike whether or not it happens to submit a form.
+
+   `--c-accent` is deliberately still sand everywhere it means SELECTED rather
+   than PRIMARY: the active item in the sidebar, the chosen role in Access
+   Control, the highlighted row in a dropdown. Those are not buttons to press,
+   and turning them orange would make the console look like it was shouting. */
+.console-ui button.bg-c-brand,
+[data-console-dialog] button.bg-c-brand {
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(208, 74, 2, .28);
+  transition: filter .18s ease, transform .12s ease, box-shadow .18s ease;
+}
+.console-ui button.bg-c-brand:hover:not(:disabled),
+[data-console-dialog] button.bg-c-brand:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(208, 74, 2, .26);
+}
+.console-ui button.bg-c-brand:active:not(:disabled),
+[data-console-dialog] button.bg-c-brand:active:not(:disabled) {
+  transform: translateY(0);
+}

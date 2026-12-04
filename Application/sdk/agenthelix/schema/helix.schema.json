@@ -1,0 +1,989 @@
+{
+  "$defs": {
+    "Build": {
+      "additionalProperties": false,
+      "description": "How to build a service that has no Dockerfile.",
+      "properties": {
+        "type": {
+          "default": "auto",
+          "description": "Stack; 'auto' detects it from the project files.",
+          "enum": [
+            "auto",
+            "python",
+            "node",
+            "nextjs",
+            "static"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "command": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Build command, e.g. 'npm ci && npm run build'.",
+          "title": "Command"
+        },
+        "output": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Static sites: folder the build produces, e.g. 'dist'.",
+          "title": "Output"
+        }
+      },
+      "title": "Build",
+      "type": "object"
+    },
+    "ConnectorUse": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "default": "read",
+          "description": "write allows INSERT/UPDATE/DELETE and Outlook send.",
+          "enum": [
+            "read",
+            "write"
+          ],
+          "title": "Mode",
+          "type": "string"
+        }
+      },
+      "title": "ConnectorUse",
+      "type": "object"
+    },
+    "ContextUse": {
+      "additionalProperties": false,
+      "properties": {
+        "scopes": {
+          "description": "Grant scopes, e.g. ['answer:read', 'search:read'] (empty = Helix's default).",
+          "items": {
+            "type": "string"
+          },
+          "title": "Scopes",
+          "type": "array"
+        }
+      },
+      "title": "ContextUse",
+      "type": "object"
+    },
+    "EmailTrigger": {
+      "additionalProperties": false,
+      "description": "New emails in a mailbox linked to an Outlook connector in Agent Helix.",
+      "properties": {
+        "connector": {
+          "description": "Name of the Outlook connector (Agent Helix > Connectors) with the mailbox.",
+          "title": "Connector",
+          "type": "string"
+        },
+        "account": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Which linked mailbox, when the connector has several (default: the first).",
+          "title": "Account"
+        },
+        "folder": {
+          "default": "inbox",
+          "description": "Mail folder to watch.",
+          "title": "Folder",
+          "type": "string"
+        },
+        "from": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Only emails from this sender.",
+          "title": "From"
+        },
+        "subject": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Only emails whose subject contains this.",
+          "title": "Subject"
+        },
+        "unread-only": {
+          "default": true,
+          "title": "Unread-Only",
+          "type": "boolean"
+        },
+        "mark-as-read": {
+          "default": true,
+          "description": "Mark each email read once it has been handed over.",
+          "title": "Mark-As-Read",
+          "type": "boolean"
+        },
+        "attachments": {
+          "default": true,
+          "description": "Include the attachments' text.",
+          "title": "Attachments",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "connector"
+      ],
+      "title": "EmailTrigger",
+      "type": "object"
+    },
+    "Evals": {
+      "additionalProperties": false,
+      "description": "Evaluations of the running app (plan 6.5): their own folder and a command that exits non-zero when they fail.\nThey reach the app through HELIX_SERVICE_<NAME>_URL and HELIX_API_KEY (the agent contract).",
+      "properties": {
+        "path": {
+          "default": "evals",
+          "description": "Folder of the evals, relative to the repo root (default: evals).",
+          "title": "Path",
+          "type": "string"
+        },
+        "context": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Build context relative to the repo root (default: path). Use '.' when the code imports shared folders such as packages/.",
+          "title": "Context"
+        },
+        "dockerfile": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Dockerfile relative to path. If absent, AgentHelix builds from a template.",
+          "title": "Dockerfile"
+        },
+        "build": {
+          "$ref": "#/$defs/Build"
+        },
+        "size": {
+          "default": "S",
+          "description": "S = 0.5 vCPU/1 GiB, M = 1/2, L = 2/4.",
+          "enum": [
+            "S",
+            "M",
+            "L"
+          ],
+          "title": "Size",
+          "type": "string"
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Variables. Secrets as \"${secret:name}\", never literal.",
+          "title": "Env",
+          "type": "object"
+        },
+        "python": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Python version, e.g. '3.12'.",
+          "title": "Python"
+        },
+        "node": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Node version, e.g. '22'.",
+          "title": "Node"
+        },
+        "system-packages": {
+          "description": "Extra OS packages for template builds, e.g. ffmpeg.",
+          "items": {
+            "type": "string"
+          },
+          "title": "System-Packages",
+          "type": "array"
+        },
+        "command": {
+          "description": "Command that exits non-zero when evaluations fail.",
+          "title": "Command",
+          "type": "string"
+        },
+        "required-for": {
+          "items": {
+            "enum": [
+              "uat",
+              "prod"
+            ],
+            "type": "string"
+          },
+          "title": "Required-For",
+          "type": "array"
+        }
+      },
+      "required": [
+        "command"
+      ],
+      "title": "Evals",
+      "type": "object"
+    },
+    "FolderTrigger": {
+      "additionalProperties": false,
+      "description": "New or changed files in the folder of an Azure Blob Storage or SharePoint connector in Agent Helix.",
+      "properties": {
+        "connector": {
+          "description": "Name of the Azure Blob Storage or SharePoint connector.",
+          "title": "Connector",
+          "type": "string"
+        },
+        "types": {
+          "description": "File extensions, e.g. ['pdf', 'docx'] (default: all).",
+          "items": {
+            "type": "string"
+          },
+          "title": "Types",
+          "type": "array"
+        },
+        "trigger-on": {
+          "default": "new",
+          "enum": [
+            "new",
+            "modified",
+            "both"
+          ],
+          "title": "Trigger-On",
+          "type": "string"
+        }
+      },
+      "required": [
+        "connector"
+      ],
+      "title": "FolderTrigger",
+      "type": "object"
+    },
+    "Job": {
+      "additionalProperties": false,
+      "description": "Runs to completion: on a schedule, from a queue, or on demand.",
+      "properties": {
+        "path": {
+          "description": "Folder of this part, relative to the repo root.",
+          "title": "Path",
+          "type": "string"
+        },
+        "context": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Build context relative to the repo root (default: path). Use '.' when the code imports shared folders such as packages/.",
+          "title": "Context"
+        },
+        "dockerfile": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Dockerfile relative to path. If absent, AgentHelix builds from a template.",
+          "title": "Dockerfile"
+        },
+        "build": {
+          "$ref": "#/$defs/Build"
+        },
+        "size": {
+          "default": "S",
+          "description": "S = 0.5 vCPU/1 GiB, M = 1/2, L = 2/4.",
+          "enum": [
+            "S",
+            "M",
+            "L"
+          ],
+          "title": "Size",
+          "type": "string"
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Variables. Secrets as \"${secret:name}\", never literal.",
+          "title": "Env",
+          "type": "object"
+        },
+        "python": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Python version, e.g. '3.12'.",
+          "title": "Python"
+        },
+        "node": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Node version, e.g. '22'.",
+          "title": "Node"
+        },
+        "system-packages": {
+          "description": "Extra OS packages for template builds, e.g. ffmpeg.",
+          "items": {
+            "type": "string"
+          },
+          "title": "System-Packages",
+          "type": "array"
+        },
+        "command": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Command to run (template builds).",
+          "title": "Command"
+        },
+        "schedule": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Cron in UTC, e.g. '0 10 * * 1-5'.",
+          "title": "Schedule"
+        },
+        "scale-on": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "'queue:<name>' to run once per queue message batch.",
+          "title": "Scale-On"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "Job",
+      "type": "object"
+    },
+    "McpUse": {
+      "additionalProperties": false,
+      "properties": {
+        "tools": {
+          "description": "Tools the app may call (empty = every tool).",
+          "items": {
+            "type": "string"
+          },
+          "title": "Tools",
+          "type": "array"
+        }
+      },
+      "title": "McpUse",
+      "type": "object"
+    },
+    "Release": {
+      "additionalProperties": false,
+      "description": "Runs once before each deploy (e.g. database migrations). A failure stops the deploy.",
+      "properties": {
+        "path": {
+          "description": "Folder of this part, relative to the repo root.",
+          "title": "Path",
+          "type": "string"
+        },
+        "context": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Build context relative to the repo root (default: path). Use '.' when the code imports shared folders such as packages/.",
+          "title": "Context"
+        },
+        "dockerfile": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Dockerfile relative to path. If absent, AgentHelix builds from a template.",
+          "title": "Dockerfile"
+        },
+        "build": {
+          "$ref": "#/$defs/Build"
+        },
+        "size": {
+          "default": "S",
+          "description": "S = 0.5 vCPU/1 GiB, M = 1/2, L = 2/4.",
+          "enum": [
+            "S",
+            "M",
+            "L"
+          ],
+          "title": "Size",
+          "type": "string"
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Variables. Secrets as \"${secret:name}\", never literal.",
+          "title": "Env",
+          "type": "object"
+        },
+        "python": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Python version, e.g. '3.12'.",
+          "title": "Python"
+        },
+        "node": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Node version, e.g. '22'.",
+          "title": "Node"
+        },
+        "system-packages": {
+          "description": "Extra OS packages for template builds, e.g. ffmpeg.",
+          "items": {
+            "type": "string"
+          },
+          "title": "System-Packages",
+          "type": "array"
+        },
+        "command": {
+          "description": "Command to run, e.g. 'alembic upgrade head'.",
+          "title": "Command",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "command"
+      ],
+      "title": "Release",
+      "type": "object"
+    },
+    "Service": {
+      "additionalProperties": false,
+      "description": "A long-running part that answers requests: UI, API, agent, worker.",
+      "properties": {
+        "path": {
+          "description": "Folder of this part, relative to the repo root.",
+          "title": "Path",
+          "type": "string"
+        },
+        "context": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Build context relative to the repo root (default: path). Use '.' when the code imports shared folders such as packages/.",
+          "title": "Context"
+        },
+        "dockerfile": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Dockerfile relative to path. If absent, AgentHelix builds from a template.",
+          "title": "Dockerfile"
+        },
+        "build": {
+          "$ref": "#/$defs/Build"
+        },
+        "size": {
+          "default": "S",
+          "description": "S = 0.5 vCPU/1 GiB, M = 1/2, L = 2/4.",
+          "enum": [
+            "S",
+            "M",
+            "L"
+          ],
+          "title": "Size",
+          "type": "string"
+        },
+        "env": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Variables. Secrets as \"${secret:name}\", never literal.",
+          "title": "Env",
+          "type": "object"
+        },
+        "python": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Python version, e.g. '3.12'.",
+          "title": "Python"
+        },
+        "node": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Node version, e.g. '22'.",
+          "title": "Node"
+        },
+        "system-packages": {
+          "description": "Extra OS packages for template builds, e.g. ffmpeg.",
+          "items": {
+            "type": "string"
+          },
+          "title": "System-Packages",
+          "type": "array"
+        },
+        "start": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Start command (template builds), e.g. 'uvicorn app.main:app --host 0.0.0.0 --port 8000'.",
+          "title": "Start"
+        },
+        "dev": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Command used by `helix dev` (defaults to start, with reload).",
+          "title": "Dev"
+        },
+        "port": {
+          "anyOf": [
+            {
+              "maximum": 65535,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Port the service listens on.",
+          "title": "Port"
+        },
+        "route": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Path on the app URL served by this service, e.g. '/' or '/api'. Services without a route are private.",
+          "title": "Route"
+        },
+        "public-paths": {
+          "description": "Paths under the route that skip sign-in (webhooks).",
+          "items": {
+            "type": "string"
+          },
+          "title": "Public-Paths",
+          "type": "array"
+        },
+        "health": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Health check path (default '/health'; static sites '/').",
+          "title": "Health"
+        },
+        "min-replicas": {
+          "default": 0,
+          "description": "0 = scale to zero when idle.",
+          "maximum": 30,
+          "minimum": 0,
+          "title": "Min-Replicas",
+          "type": "integer"
+        },
+        "max-replicas": {
+          "default": 3,
+          "maximum": 30,
+          "minimum": 1,
+          "title": "Max-Replicas",
+          "type": "integer"
+        },
+        "scale-on": {
+          "default": "http",
+          "description": "'http', 'cpu' or 'queue:<name>'.",
+          "title": "Scale-On",
+          "type": "string"
+        },
+        "concurrency": {
+          "anyOf": [
+            {
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Requests or connections per replica.",
+          "title": "Concurrency"
+        },
+        "agent": {
+          "default": false,
+          "description": "Agent contract: exposes /invoke, /stream, /health.",
+          "title": "Agent",
+          "type": "boolean"
+        },
+        "websocket": {
+          "default": false,
+          "description": "Keeps long-lived connections (e.g. voice).",
+          "title": "Websocket",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "Service",
+      "type": "object"
+    },
+    "StoreUse": {
+      "additionalProperties": false,
+      "properties": {
+        "embedding": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The embedding model the index or graph was built with.",
+          "title": "Embedding"
+        }
+      },
+      "title": "StoreUse",
+      "type": "object"
+    },
+    "Trigger": {
+      "additionalProperties": false,
+      "description": "The platform watches a mailbox or folder and calls the app's agent (its `agent: true` service) with each\nbatch: POST /invoke with `input` = the event as JSON ({\"emails\": [...]} or {\"files\": [...]}). UAT and PROD.",
+      "properties": {
+        "email": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EmailTrigger"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "folder": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FolderTrigger"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "every": {
+          "default": 60,
+          "description": "Seconds between checks.",
+          "maximum": 3600,
+          "minimum": 30,
+          "title": "Every",
+          "type": "integer"
+        }
+      },
+      "title": "Trigger",
+      "type": "object"
+    },
+    "Uses": {
+      "additionalProperties": false,
+      "description": "Platform resources the app asks to use (`helix bind` writes this). A request: the platform checks each one, binds\nit for local, DEV and UAT at `helix deploy`, and gives it to PROD with the next approved promotion. Models and\nguardrails need no entry: an app uses any its department may.",
+      "properties": {
+        "mcp": {
+          "additionalProperties": {
+            "$ref": "#/$defs/McpUse"
+          },
+          "description": "MCP servers, by name.",
+          "title": "Mcp",
+          "type": "object"
+        },
+        "context-products": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ContextUse"
+          },
+          "description": "Context Helix products, by name.",
+          "title": "Context-Products",
+          "type": "object"
+        },
+        "connectors": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ConnectorUse"
+          },
+          "description": "Connectors, by name.",
+          "title": "Connectors",
+          "type": "object"
+        },
+        "knowledge-bases": {
+          "additionalProperties": {
+            "$ref": "#/$defs/StoreUse"
+          },
+          "description": "Knowledge bases, by name.",
+          "title": "Knowledge-Bases",
+          "type": "object"
+        },
+        "graphs": {
+          "additionalProperties": {
+            "$ref": "#/$defs/StoreUse"
+          },
+          "description": "Knowledge graphs, by name.",
+          "title": "Graphs",
+          "type": "object"
+        },
+        "agents": {
+          "additionalProperties": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "description": "Published canvas agents, by name.",
+          "title": "Agents",
+          "type": "object"
+        }
+      },
+      "title": "Uses",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Root of `helix.yaml`.",
+  "properties": {
+    "version": {
+      "const": 1,
+      "default": 1,
+      "description": "Spec version.",
+      "title": "Version",
+      "type": "integer"
+    },
+    "name": {
+      "description": "App name: lowercase letters, digits and hyphens.",
+      "maxLength": 24,
+      "minLength": 2,
+      "pattern": "^[a-z]([a-z0-9-]*[a-z0-9])?$",
+      "title": "Name",
+      "type": "string"
+    },
+    "auth": {
+      "default": "platform-sso",
+      "description": "'platform-sso' puts the platform's sign-in in front of the app.",
+      "enum": [
+        "platform-sso",
+        "none"
+      ],
+      "title": "Auth",
+      "type": "string"
+    },
+    "services": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Service"
+      },
+      "title": "Services",
+      "type": "object"
+    },
+    "jobs": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Job"
+      },
+      "title": "Jobs",
+      "type": "object"
+    },
+    "release": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Release"
+      },
+      "title": "Release",
+      "type": "object"
+    },
+    "secrets": {
+      "description": "Secret names the app uses.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Secrets",
+      "type": "array"
+    },
+    "evals": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Evals"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "triggers": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Trigger"
+      },
+      "description": "Email and folder triggers that call the app's agent.",
+      "title": "Triggers",
+      "type": "object"
+    },
+    "uses": {
+      "$ref": "#/$defs/Uses",
+      "description": "MCP servers and context products the app uses (helix bind)."
+    }
+  },
+  "required": [
+    "name"
+  ],
+  "title": "Agent Helix app manifest (helix.yaml) v1",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

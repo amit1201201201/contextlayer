@@ -1,0 +1,3732 @@
+/* ==========================================================================
+   Context Helix — the PwC surface, applied product-wide.
+   --------------------------------------------------------------------------
+   WHY THIS FILE IS SEPARATE FROM pwc.css.
+   `pwc.css` is imported by the shell, by Helix AND by AgentFabric. AgentFabric
+   was designed against Motherson's requirements and is in production for them;
+   repainting it as a side effect of a Helix revamp would be a regression
+   nobody asked for. So everything here is scoped to `[data-product]`,
+   which `contextlayer/main.tsx` stamps on <html>. AgentFabric renders from the
+   same stylesheet and is untouched.
+
+   WHAT IT ENCODES — the contract proved out in `frontend/MockUI-Design/`,
+   which was measured off pwc.com's own shipped stylesheet and the pwc.in
+   reference pages rather than interpreted from a brand PDF:
+
+     1. Nothing is rounded. pwc.com sets `border-radius:0` on its own primary
+        button. One rule below squares the 592 `rounded-*` utilities already in
+        the Helix tree, so no page has to be swept for them.
+     2. Nothing casts a shadow. Separation is a 1px hairline or a change of
+        surface tint. Elevation is for true overlays only.
+     3. #FD5108 is a BLOCK carrying BLACK text, not an accent and never body
+        copy — it reaches only 3.3:1 on white. #C52B09 carries text at 5.6:1.
+     4. One serif moment per screen: ITC Charter on the page title, Helvetica
+        Neue everywhere else. Large figures are Helvetica Neue *Light*.
+     5. Orange is GLAZED, not flat. The reinvention wheel, the Value-in-Motion
+        hexagon and the GCC banner are all gradient-filled, lit top-left and
+        deepened bottom-right. That single difference is most of what separates
+        "uses the brand colour" from "looks like PwC".
+   ========================================================================== */
+
+[data-product] {
+  /* ---- brand, verbatim ------------------------------------------------- */
+  --o: #fd5108;
+  --o-ink: #c52b09;
+  --o-50: #fff5ed;
+  --o-100: #ffe8d4;
+  --g-50: #f5f7f8;
+  --g-100: #edf0f2;
+  --g-200: #dfe3e6;
+  --g-300: #cbd1d6;
+  --g-700: #787e8a;
+  --g-800: #4c5056;
+  --g-900: #303236;
+
+  --hx-ok: #0f7b4f;
+  --hx-ok-bg: #e9f4ee;
+  --hx-ok-line: #bfdecf;
+  --hx-warn: #8a5200;
+  --hx-warn-bg: #fdf2e3;
+  --hx-warn-line: #efd6af;
+  --hx-err: #b7241a;
+  --hx-err-bg: #fdecea;
+  --hx-err-line: #f3c9c4;
+
+  --rule: var(--g-200);
+  --rule-hard: var(--g-300);
+  --ink: #000;
+  --ink-body: var(--g-800);
+  /* NOT --g-700: that one measures 4.08:1 and fails AA for body copy. */
+  --ink-quiet: #697079;
+
+  /* ---- the glaze ------------------------------------------------------- */
+  --glaze-o: linear-gradient(118deg, #ff8a47 0%, #fd5108 46%, #dc3d00 100%);
+  --glaze-o-hot: linear-gradient(118deg, #ff9c60 0%, #ff5f16 46%, #e84606 100%);
+  --glaze-peach: linear-gradient(150deg, #ffefe1 0%, #ffe0c7 62%, #ffd3b2 100%);
+  --glaze-peach-soft: linear-gradient(150deg, #fff8f3 0%, #fff0e5 100%);
+
+  --glaze-wash:
+    radial-gradient(110% 85% at 92% -14%, rgba(253, 81, 8, 0.1) 0%, rgba(253, 81, 8, 0) 56%),
+    linear-gradient(180deg, #fff6ee 0%, #fffbf8 46%, #ffffff 100%);
+  --glow-o: 0 10px 30px -12px rgba(220, 61, 0, 0.45);
+  --swift: 170ms cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* ---- surfaces -------------------------------------------------------
+     THESE WERE LITERAL `#fff` AND HAD TO BE NAMED. Everything else in this
+     file already flows from a variable, which is why one dark block below is
+     enough; the surfaces were the only paints a theme could not reach.
+
+     `--surface` is white here, so the light design is byte-identical to what
+     it was. The names exist so the dark block has something to redefine.
+
+     `--hover-veil` is the translucent wash on a hover; white on a light
+     ground, and it has to become light-on-dark rather than stay white, or a
+     hover flashes a bright panel. */
+  --surface: #fff;
+  --hover-veil: rgba(255, 255, 255, 0.72);
+
+  /* The peach TINTS -- the topbar, the rail, the kbd chip and the open card.
+     Not white and not decoration: they are what makes the chrome read as PwC
+     rather than as a grey admin panel. Each keeps its exact light value, so
+     nothing shifts by a shade; they are named only so dark has something to
+     redefine. The topbar's carries `!important` in its rule, which is why it
+     stayed peach on a dark page until it became a variable. */
+  --tint-strong: #fff3e9;
+  --tint: #fff8f3;
+  --tint-soft: #fff6ee;
+  --tint-faint: #fffaf6;
+
+  /* The two PLATES, and the peach rules that edge them. These are literal
+     gradients on `[data-rail]` and `.hx-zone`, and both carry `!important` or
+     enough specificity to beat everything -- which is why the rail and the
+     KPI band stayed daylight-bright on a dark page while the cards around
+     them turned. They are the largest surfaces in the product; missing them
+     is not a detail. */
+  --glaze-rail: linear-gradient(180deg, #fff3e9 0%, #ffeadc 100%);
+  --glaze-band: linear-gradient(180deg, #fff3e9 0%, #fffaf6 46%, #ffffff 100%);
+  --rule-peach: #f6d3b8;
+  --rule-peach-soft: #f6cfaf;
+  --rule-peach-hard: #f0c9ac;
+}
+
+/* =============================================================== dark =====
+   The same three states the rest of the product uses, and for the same
+   reasons -- see `design/theme.css`, which this mirrors deliberately rather
+   than inventing a second mechanism.
+
+     * "System" is the DEFAULT and stamps nothing, so the media query decides.
+     * An explicit choice stamps `data-theme`, which must beat the media query
+       in BOTH directions -- hence `:not([data-theme="light"])` on the media
+       block. Without it, choosing Light on a dark laptop leaves you dark.
+
+   SCOPED TO `[data-product='helix']`, NOT `[data-product]`. This file is
+   SHARED -- AgentFabric imports it and stamps `data-product="agentfabric"` --
+   and attribute-presence matches any value. Written the wide way, a dark OS
+   gave AgentFabric Helix's dark tokens while its own `--c-*` chrome stayed
+   light: near-white text on a pale peach sidebar. Only the 28 shared rules
+   reading `color: var(--ink)` flipped, so it looked like a contrast bug
+   rather than a page in the wrong theme. The LIGHT palette above is shared on
+   purpose and stays wide; only the dark override narrows.
+
+   THE TWO BLOCKS BELOW ARE THE SAME PALETTE, and they have to stay that way:
+   a value present in one and absent from the other is a live defect, and the
+   half that usually loses is the media block -- which is the state nobody
+   stamps and most people are in. `check_theme_tokens.py` asserts each state
+   separately for exactly this reason.
+
+   ONLY THE PALETTE MOVES. Every rule, radius, shadow and gradient geometry in
+   this file is untouched: the design is theirs, and this gives it a second set
+   of colours rather than a second design.
+
+   THE ORANGE DOES NOT MOVE EITHER. `--o` and the glazes that carry it are the
+   brand, and a brand that shifts with a user preference is no longer the
+   brand. What changes is what sits BEHIND it.
+   ======================================================================== */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) [data-product='helix'],
+  [data-product='helix']:root:not([data-theme="light"]) {
+    --g-50: #24272c;
+    --g-100: #2b2f35;
+    --g-200: #363b43;
+    --g-300: #454b55;
+    --g-700: #a3aab4;
+    --g-800: #dbdee3;
+    --g-900: #edeff2;
+
+    --ink: #edeff2;
+    --ink-body: var(--g-800);
+    --ink-quiet: #858d98;
+    --rule: var(--g-200);
+    --rule-hard: var(--g-300);
+
+    --surface: #1e2127;
+    --hover-veil: rgba(237, 239, 242, 0.08);
+
+    /* The tints stay WARM in dark. A warm-grey chrome is what keeps the
+       brand present when the peach can no longer be pale; going neutral
+       here makes the product look like any other dark admin panel. */
+    --tint-strong: #241a14;
+    --tint: #201914;
+    --tint-soft: #241b15;
+    --tint-faint: #1c1a18;
+
+    /* The two PLATES. These are the rail and the KPI band, the largest
+       surfaces in the product -- missing them left a daylight-bright
+       chrome around dark content. */
+    --glaze-rail: linear-gradient(180deg, #241a14 0%, #1b1512 100%);
+    --glaze-band: linear-gradient(180deg, #241a14 0%, #1e2026 46%, #191b20 100%);
+
+    --rule-peach: #3d2c20;
+    --rule-peach-soft: #3d2c20;
+    --rule-peach-hard: #4a3627;
+
+    /* `--o` and `--o-ink` are the BRAND and never move. `--o-50` and
+       `--o-100` are pale tints used as SURFACES -- a chat bubble, a
+       chip -- and left pale they are bright blocks on a dark page. */
+    --o-50: #2a1b12;
+    --o-100: #3a2417;
+
+    --glaze-peach: linear-gradient(150deg, #3a2114 0%, #2c1a11 62%, #24160e 100%);
+    --glaze-peach-soft: linear-gradient(150deg, #24272c 0%, #2a2018 100%);
+    --glaze-wash: radial-gradient(110% 85% at 92% -14%, rgba(253, 81, 8, 0.16) 0%, rgba(253, 81, 8, 0) 56%), linear-gradient(180deg, #241a14 0%, #1d2026 46%, #15171c 100%);
+
+    /* Status: hue is meaning and never moves. Only the lightness does,
+       because these are AA-on-white variants and fall under 3:1 on a
+       dark ground. */
+    --hx-ok: #4ec48a;
+    --hx-ok-bg: #17301f;
+    --hx-ok-line: #2f5a3f;
+    --hx-warn: #e8942b;
+    --hx-warn-bg: #33240f;
+    --hx-warn-line: #5c451c;
+    --hx-err: #f0685a;
+    --hx-err-bg: #331b19;
+    --hx-err-line: #5e2f2b;
+  }
+}
+
+:root[data-theme="dark"] [data-product='helix'],
+[data-product='helix']:root[data-theme="dark"],
+/* AgentFabric's dark toggle (`stores/darkStore`) is a THIRD mechanism from
+   the two above -- it stamps `.dark` on `#body`, explicitly, only when the
+   user (or a resolved "system" preference) picks dark. Never ambient: it is
+   computed once and set, the same "explicit beats media-query" rule this
+   file already applies to Helix. Reusing Helix's dark values rather than
+   inventing AgentFabric-specific ones -- same brand, same status colours,
+   already AA-checked. Reported directly: "dark mode is completely not
+   working agent fabric everything is broken" -- root cause was that
+   `agentfabric.css`'s hue-remap (`the hues`, ~900 utilities) reads these
+   same custom properties with `!important`, so as long as they stayed
+   light-only here, every remapped chip stayed light-only too, clashing
+   against the base surface, which DID go dark via `style/index.css`'s own
+   `.dark` block. Fixing the shared source fixes every remapped utility at
+   once -- no per-component sweep needed. */
+[data-product='agentfabric'] .dark {
+  --g-50: #24272c;
+  --g-100: #2b2f35;
+  --g-200: #363b43;
+  --g-300: #454b55;
+  --g-700: #a3aab4;
+  --g-800: #dbdee3;
+  --g-900: #edeff2;
+
+  --ink: #edeff2;
+  --ink-body: var(--g-800);
+  --ink-quiet: #858d98;
+  --rule: var(--g-200);
+  --rule-hard: var(--g-300);
+
+  --surface: #1e2127;
+  --hover-veil: rgba(237, 239, 242, 0.08);
+
+  /* The tints stay WARM in dark. A warm-grey chrome is what keeps the
+     brand present when the peach can no longer be pale; going neutral
+     here makes the product look like any other dark admin panel. */
+  --tint-strong: #241a14;
+  --tint: #201914;
+  --tint-soft: #241b15;
+  --tint-faint: #1c1a18;
+
+  /* The two PLATES. These are the rail and the KPI band, the largest
+     surfaces in the product -- missing them left a daylight-bright
+     chrome around dark content. */
+  --glaze-rail: linear-gradient(180deg, #241a14 0%, #1b1512 100%);
+  --glaze-band: linear-gradient(180deg, #241a14 0%, #1e2026 46%, #191b20 100%);
+  --rule-peach: #3d2c20;
+  --rule-peach-soft: #3d2c20;
+  --rule-peach-hard: #4a3627;
+
+  /* `--o` and `--o-ink` are the BRAND and never move. `--o-50` and
+     `--o-100` are pale tints used as SURFACES -- a chat bubble, a
+     chip -- and left pale they are bright blocks on a dark page. */
+  --o-50: #2a1b12;
+  --o-100: #3a2417;
+
+  --glaze-peach: linear-gradient(150deg, #3a2114 0%, #2c1a11 62%, #24160e 100%);
+  --glaze-peach-soft: linear-gradient(150deg, #24272c 0%, #2a2018 100%);
+  --glaze-wash: radial-gradient(110% 85% at 92% -14%, rgba(253, 81, 8, 0.16) 0%, rgba(253, 81, 8, 0) 56%), linear-gradient(180deg, #241a14 0%, #1d2026 46%, #15171c 100%);
+
+  /* Status: hue is meaning and never moves. Only the lightness does,
+     because these are AA-on-white variants and fall under 3:1 on a
+     dark ground. */
+  --hx-ok: #4ec48a;
+  --hx-ok-bg: #17301f;
+  --hx-ok-line: #2f5a3f;
+  --hx-warn: #e8942b;
+  --hx-warn-bg: #33240f;
+  --hx-warn-line: #5c451c;
+  --hx-err: #f0685a;
+  --hx-err-bg: #331b19;
+  --hx-err-line: #5e2f2b;
+}
+
+
+/* ============================================================ rule 1 =====
+   REMOVED, 2026-08-26, as part of the AgentFabric/Helix design-unification
+   work (docs/superpowers/specs/2026-08-26-agentfabric-helix-design-
+   unification-design.md). It squared every element in AgentFabric to 0
+   radius by default, `!important`, with a narrow exemption list --
+   `.hx-round`, `.rounded-full`, `.btn`, `.btn-pwc`, `.surface-card`,
+   `.shadow-overlay`. That list covered buttons, cards and a few named
+   overlays; it did NOT cover the dozens of shadcn dialogs, dropdowns,
+   popovers and selects across the product that never carry
+   `.surface-card`/`.shadow-overlay` in their own markup, so those rendered
+   hard-cornered wherever the rule reached them -- which, being universal,
+   was everywhere. Reported directly: "all the buttons, even the popup
+   coming... everywhere same issue."
+
+   The fix an element at a time (adding `.hx-round` case by case, as this
+   file was first tried) does not scale to "everywhere" and was the wrong
+   shape of fix for a universal rule. Removing the rule lets every element
+   render the radius it already asked for -- `rounded-md`/`rounded-lg`/
+   `rounded-xl`/`rounded-full`, which for AgentFabric's shadcn kit already
+   resolve through `var(--radius, 8px)`, the same 8px both products agree
+   on (see `design/shared-tokens.css`). Nothing needs to be re-authored to
+   ask for roundness; it only needed this rule to stop taking it away.
+
+   `.hx-round`, `.surface-card` and `.shadow-overlay` are left declared
+   below -- still valid utility classes, just no longer load-bearing for
+   "did this element round at all."
+   ======================================================================== */
+/* Buttons and destination cards are exempt by product decision: they carry
+   the same 8px curve as AgentCore's controls, so the two products' clickable
+   surfaces read as one system. */
+/* `.rounded-full` is also exempt: an element authored as a circle (avatar,
+   identity chip, live dot) was drawn that way on purpose — squaring it turns
+   "you" into a form control. */
+/* ── RULE 1 NOW APPLIES TO CONTROLS, NOT TO SURFACES ──────────────────────
+   Reversed by product decision, and worth stating plainly because the comment
+   above still describes the original ruling.
+
+   What squaring bought was fidelity to pwc.com's own stylesheet. What it cost
+   was every card in the console looking like a table cell — and the components
+   themselves already disagreed with it: `rounded-xl` and `rounded-2xl` are
+   written all over this product's own pages, and rule 1 was quietly overriding
+   the intent each of those authors expressed.
+
+   So an element that ASKED for a radius now keeps it. Everything that did not
+   ask — inputs, table cells, chips, the tab strip — is still squared, which is
+   what keeps the console from looking like a consumer app.
+
+   SCOPED TO `[data-product='helix']`, NOT `[data-product]`, on merge with the
+   2026-08-26 AgentFabric/Helix design-unification work above: written the wide
+   way, this rule re-squares exactly the AgentFabric buttons/dialogs/popovers
+   that removal was meant to fix -- the same "shared file, product-specific
+   rule written too wide" mistake the dark-mode block earlier in this file
+   already documents and guards against. AgentFabric keeps inheriting the
+   shared 8px radius unconditionally instead. */
+[data-product='helix'] *:not(svg):not(svg *):not(.hx-round):not(.rounded-full):not(.btn):not(.btn-pwc):not(.surface-card):not(.shadow-overlay):not(.hx-block):not(.hx-block *):not(.hx-card-soft):not(.hx-card-soft *):not(.rounded):not(.rounded-sm):not(.rounded-md):not(.rounded-lg):not(.rounded-xl):not(.rounded-2xl):not(.rounded-3xl):not(.panel):not(.panel-tight):not(.hx-composer):not(.hx-pill):not(.tile):not(.btn-pwc-ghost):not(.btn-xs):not(.card-pwc):not(.card-raised):not(.chip):not(.console):not(.field-input):not(.input-search):not(.kpi):not(.nav-link):not(.overlay-card):not(.select-quiet):not(.surface-accent):not(.surface-quiet):not(.toolbar-shell):not(.hx-msg-bubble):not(.hx-msg-avatar):not(.hx-thinking i):not(.hx-fig):not(.hx-market-card):not(.hx-market-source):not(.hx-dashboard-command):not(.hx-dashboard-status):not(.hx-dashboard-panel):not(.hx-dashboard-filterbar):not(.hx-dashboard-stage-options):not(.hx-dashboard-status-icon):not(.hx-dashboard-list-icon):not(.hx-dashboard-filter-icon) {
+  border-radius: 0 !important;
+}
+/* WHY THIS LIST NAMES CLASSES AS WELL AS UTILITIES, and the trap that made it
+   necessary.
+
+   The rule above says an element that ASKED for a radius keeps it, and the
+   `:not(.rounded-*)` entries were meant to be how it asks. But a class in
+   pwc.css composes its radius with `@apply rounded-2xl` INSIDE the class
+   body — so the element carries `class="tile"` and nothing else. It never
+   matches `:not(.rounded-2xl)`, and its radius was discarded silently.
+
+   Fourteen classes were in that position: every one had been authored as
+   rounded and every one rendered square, which is why the connector grid kept
+   coming back to square corners after the utility exemption "fixed" it.
+   Audited against pwc.css rather than found one report at a time.
+
+   ANYTHING THAT COMPOSES A RADIUS THROUGH `@apply` MUST BE NAMED HERE. The
+   utility exemptions do not cover it, and the failure is invisible: the
+   declaration is written, valid, and dropped. */
+/* `Section` renders `.panel`, and it is the most-repeated surface in the
+   product — every tab is built from them. 10px matches the cards. */
+[data-product='helix'] .panel,
+[data-product='helix'] .panel-tight {
+  border-radius: 10px;
+}
+/* True floating surfaces — the account menu, dialogs, popovers — share the
+   8px curve too. `overflow: clip` keeps a square first/last row's hover
+   ground inside the curve without creating a scroll container. */
+[data-product] .shadow-overlay {
+  border-radius: 8px;
+  overflow: clip;
+}
+[data-product] .surface-card {
+  border-radius: 8px;
+}
+[data-product] .hx-round {
+  border-radius: 9999px !important;
+}
+
+/* ============================================================ rule 2 =====
+   Shadows come off the surfaces people read on. They stay on true overlays
+   (dialog, drawer, menu) because those genuinely float.
+   ======================================================================== */
+[data-product] .panel,
+[data-product] .panel-tight,
+[data-product] .card-raised,
+[data-product] .card-raised:hover,
+[data-product] .surface-card,
+[data-product] .surface-quiet,
+[data-product] .surface-accent,
+[data-product] .chip-light,
+[data-product] .btn-light,
+[data-product] .field-input,
+[data-product] .elev-1,
+[data-product] .card-soft,
+[data-product] .card-flat {
+  box-shadow: none !important;
+}
+/* THE FOCUSED FIELD IS ORANGE, NOT RUST.
+   `.field-input:focus` asks for `border-brand-500`, which is #D04A02 — the
+   accessible tangerine, correct for a BUTTON FILL carrying white type. Drawn as
+   a 1px line against white it loses all its orange and reads as dark red, and
+   the field that has focus is the one thing on a form that should look
+   unmistakably like the brand.
+   `--o` (#FD5108) is the mark orange. It is barred from carrying TYPE — 3.30:1
+   fails AA — and `scripts/check_pwc_brand.py` enforces that. A focus border is
+   not type: the bar it has to clear is WCAG 2.2's 3:1 for non-text contrast,
+   which it does.
+   Border only, no ring: the rule above kills every `box-shadow` on this class,
+   so the tailwind `ring-2` never rendered and the border is the whole
+   indicator. */
+[data-product] .field-input:focus {
+  border-color: var(--o);
+}
+[data-product] .card-raised:hover {
+  transform: none !important;
+}
+
+/* ---------------------------------------------------------- surfaces ---- */
+[data-product] .panel,
+[data-product] .surface-card,
+[data-product] .card-raised {
+  border: 1px solid var(--rule);
+  background: var(--surface);
+}
+[data-product] .panel-tight,
+[data-product] .surface-quiet {
+  border: 1px solid var(--rule);
+  background: var(--g-50);
+}
+[data-product] .surface-accent {
+  border: 1px solid var(--rule-peach-soft);
+  background: var(--glaze-peach);
+}
+/* Destination cards (NavTile and friends) earn a real border and a real
+   hover: a visible edge at rest, then a lift, a warm shadow and the brand
+   rule drawing itself across the top — the same device the landing's cards
+   use, so the two surfaces agree. Reading panels stay flat; this is only the
+   card you click to go somewhere. */
+[data-product] .surface-card {
+  border-color: var(--g-300);
+}
+[data-product] .surface-card-hover {
+  position: relative;
+}
+[data-product] .surface-card-hover::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--glaze-o);
+  border-radius: 8px 8px 0 0;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--swift);
+  pointer-events: none;
+}
+[data-product] .surface-card-hover:hover::after {
+  transform: scaleX(1);
+}
+[data-product] .surface-card-hover:hover,
+[data-product] .card-raised:hover {
+  border-color: var(--o);
+  background: var(--g-50);
+}
+[data-product] .surface-card-hover:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 16px 32px -20px rgba(220, 61, 0, 0.45) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-product] .surface-card-hover:hover {
+    transform: none;
+  }
+}
+/* The 3px orange state bar, the same device the reference site uses under an
+   active tab. It reads instantly and costs no colour anywhere else. */
+[data-product] .surface-card-brand {
+  position: relative;
+}
+[data-product] .surface-card-brand::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: transparent;
+  transition: background var(--swift);
+}
+[data-product] .surface-card-brand:hover::before {
+  background: var(--glaze-o);
+}
+
+/* The brand fill, for controls that are NOT buttons.
+   `.btn-brand` brings a radius, padding and a shadow with it, which is wrong for
+   a flush segmented tab — but the colour has to be the same one or the screen
+   shows two oranges. Black text, not white: on this gradient white measures
+   3.27:1 and black 6.43:1, which is the whole reason the product's buttons are
+   black-on-orange in the first place. */
+[data-product] .fill-brand {
+  background: var(--glaze-o);
+  color: #000;
+}
+[data-product] .fill-brand:hover {
+  background: var(--glaze-o-hot);
+}
+
+/* ---------------------------------------------------------- buttons ----- */
+[data-product] .btn {
+  border-radius: 8px;
+  font-weight: 700;
+  letter-spacing: 0.003em;
+  transition:
+    background var(--swift),
+    border-color var(--swift),
+    color var(--swift);
+}
+[data-product] .btn:active:not(:disabled) {
+  transform: none;
+}
+/* Black on the glaze measures 5.2–8.9:1 across the whole ramp; white bottoms
+   out at 2.34:1 at the light end. pwc.in sets black on its own "Click here". */
+[data-product] .btn-brand,
+[data-product] .btn-pwc {
+  background: var(--glaze-o);
+  color: #000;
+  border: 1px solid transparent;
+  box-shadow: 0 6px 16px -8px rgba(220, 61, 0, 0.5);
+}
+[data-product] .btn-brand:hover,
+[data-product] .btn-pwc:hover {
+  background: var(--glaze-o-hot);
+  color: #000;
+}
+[data-product] .btn-light {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--g-300);
+}
+[data-product] .btn-light:hover {
+  border-color: var(--ink);
+  background: var(--g-50);
+  color: var(--ink);
+}
+[data-product] .btn-ghost {
+  color: var(--ink-body);
+}
+[data-product] .btn-ghost:hover {
+  background: var(--g-100);
+  color: var(--ink);
+}
+[data-product] .btn-ink {
+  background: var(--ink);
+  color: #fff;
+}
+[data-product] .btn-link {
+  color: var(--o-ink);
+}
+
+/* ------------------------------------------------------------ chips ----- */
+[data-product] .chip {
+  border-radius: 0;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  padding: 2px 7px;
+  line-height: 16px;
+}
+[data-product] .chip-light,
+[data-product] .chip-dark {
+  background: var(--g-50);
+  border-color: var(--rule);
+  color: var(--ink-quiet);
+}
+[data-product] .chip-brand {
+  background: var(--o-50);
+  border-color: var(--o-100);
+  color: var(--o-ink);
+}
+[data-product] .chip-ink {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+[data-product] .chip-hollow {
+  border-style: dashed;
+  border-color: var(--g-300);
+  color: var(--ink-quiet);
+}
+
+/* ------------------------------------------------------------ fields ---- */
+[data-product] .field-input {
+  border-radius: 0;
+  border: 1px solid var(--g-300);
+  background: var(--surface);
+  transition:
+    border-color var(--swift),
+    box-shadow var(--swift);
+}
+[data-product] .field-input:hover:not(:disabled):not([aria-invalid='true']) {
+  border-color: var(--g-700);
+}
+/* ORANGE, AND THIS IS THE RULE THAT DECIDES IT.
+   There are two `.field-input:focus` blocks in this file. The earlier one (in
+   the box-shadow section) was changed to `--o` and appeared to fix nothing,
+   because THIS one comes later at equal specificity and wins. Both now say the
+   same thing, so editing either has the effect it looks like it has.
+   `--o-ink` (#c52b09) is the accessible tangerine — right for type, and as a
+   1px line on white it loses its orange and reads as dark red. */
+[data-product] .field-input:focus {
+  border-color: var(--o);
+  box-shadow: inset 0 0 0 1px var(--o) !important;
+  outline: none;
+  --tw-ring-shadow: 0 0 #0000;
+}
+[data-product] .field-label {
+  color: var(--ink);
+  font-weight: 700;
+}
+[data-product] .field-hint {
+  color: var(--ink-quiet);
+}
+
+/* ------------------------------------------------------------- rail ----- */
+[data-product] .nav-link {
+  border-radius: 0;
+  color: var(--ink-body);
+  font-weight: 400;
+}
+[data-product] .nav-link:hover {
+  background: var(--g-50);
+  color: var(--ink);
+}
+[data-product] .nav-link-active {
+  background: var(--g-50);
+  color: var(--ink);
+  font-weight: 700;
+}
+[data-product] .nav-link-active::before {
+  border-radius: 0 !important;
+  height: 100%;
+  top: 0;
+  transform: none;
+  background: var(--glaze-o);
+  width: 3px;
+}
+/* No enterprise console numbers its own navigation. */
+[data-product] .nav-num {
+  display: none !important;
+}
+
+/* --------------------------------------------------------- cockpit tabs -
+   The strip carries a lake's or a product's whole surface, so it has to read
+   as navigation rather than as a row of quiet links. It was 13px regular grey
+   on the wash with a 2px underline — at a glance you could not tell where you
+   were, and the strip did not separate itself from the content beneath it.
+
+   Now: a white bar with its own hairline, a solid bottom rule for the whole
+   strip, and an active tab that inverts to a tinted cell under a 3px orange
+   bar. Same device as the rail's active item, so the two agree. */
+[data-product] .tabstrip {
+  position: relative;
+  gap: 0;
+  background: var(--surface);
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule-hard);
+  padding: 0 !important;
+  margin: 0 -1.25rem;
+  padding-left: 1.25rem !important;
+  padding-right: 1.25rem !important;
+}
+@media (min-width: 640px) {
+  [data-product] .tabstrip {
+    margin: 0 -1.75rem;
+    padding-left: 1.75rem !important;
+    padding-right: 1.75rem !important;
+  }
+}
+[data-product] .subtab {
+  position: relative;
+  color: var(--ink-quiet);
+  font-weight: 400;
+  font-size: 13px;
+  padding: 10px 14px;
+  transition:
+    color var(--swift),
+    background var(--swift);
+}
+[data-product] .subtab:hover {
+  color: var(--ink);
+  background: var(--g-50);
+}
+
+/* ---- the guided strip -------------------------------------------------
+   A product's tabs are a sequence, and a new product opens on all of them
+   with nothing to say which comes first. These two states say it.
+
+   WAITING IS DIMMED, NOT DISABLED. The step's input does not exist yet —
+   Compose before any source is chosen, the Semantic Model before a graph
+   exists — but a steward auditing a half-built product has every right to
+   open an empty Atlas, and `pointer-events: none` would deny that while
+   explaining nothing. Opacity states the recommendation and the `title`
+   says what is missing; the reader keeps the authority. */
+[data-product] .subtab-waiting {
+  opacity: 0.42;
+}
+[data-product] .subtab-waiting:hover {
+  opacity: 1;
+}
+
+/* THE NEXT STEP, and only ever one of them. */
+[data-product] .subtab-next {
+  color: var(--ink);
+  font-weight: 560;
+}
+[data-product] .subtab-next svg { color: var(--o-ink, #c2410c); }
+
+/* THE DONE TICK IS GREEN, and it needs this selector to be.
+   `[data-product] .subtab svg` sets every icon in the strip to `--g-700`, and
+   that beats a utility class sitting on the element itself — so `text-ok`
+   painted the tick the same grey as the tab's own icon. Matching the strip's
+   own specificity is what makes the colour stick. */
+[data-product] .subtab .subtab-tick,
+[data-product] .subtab-active .subtab-tick {
+  color: var(--hx-ok, #1a7f5a);
+}
+[data-product] .subtab-pip {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 1px;
+  border-radius: 999px;
+  background: var(--o, #fd5108);
+  /* Two seconds, not one: a pulse fast enough to read as "loading" is a pulse
+     that makes a steady strip look busy. This one has to catch an eye that is
+     scanning, and then stop competing. */
+  animation: hx-pip 2s ease-in-out infinite;
+}
+@keyframes hx-pip {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.45; transform: scale(0.82); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-product] .subtab-pip { animation: none; }
+}
+[data-product] .subtab svg {
+  color: var(--g-700);
+  transition: color var(--swift);
+}
+[data-product] .subtab:hover svg {
+  color: var(--ink-body);
+}
+[data-product] .subtab-active {
+  color: var(--ink);
+  font-weight: 700;
+  background: var(--o-50);
+}
+[data-product] .subtab-active svg {
+  color: var(--o-ink);
+}
+[data-product] .subtab-active::after {
+  border-radius: 0 !important;
+  height: 3px;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  background: var(--glaze-o);
+}
+
+/* ------------------------------------------------------------ tables ---- */
+[data-product] .tbl thead th,
+[data-product] .dt-head {
+  background: var(--g-50);
+  border-bottom: 1px solid var(--rule-hard);
+  color: var(--ink-quiet);
+  font-weight: 700;
+  letter-spacing: 0.075em;
+}
+[data-product] .tbl tbody td,
+[data-product] .dt-row {
+  border-bottom: 1px solid var(--rule);
+}
+[data-product] .tbl tbody tr:hover td,
+[data-product] .dt-row:hover {
+  background: var(--g-50);
+}
+[data-product] .dt-row-selected,
+[data-product] .dt-row-selected:hover {
+  background: var(--o-50);
+}
+
+/* ----------------------------------------------------------- overlays --- */
+[data-product] .overlay-card {
+  border: 1px solid var(--rule-hard);
+  box-shadow: 0 24px 60px -20px rgba(20, 23, 28, 0.28) !important;
+}
+[data-product] .kbd {
+  color: var(--ink-quiet);
+  border-color: var(--rule);
+  background: var(--g-50);
+  font-family: var(--font-sans);
+  font-weight: 700;
+}
+[data-product] .console {
+  border: 1px solid var(--rule);
+}
+
+/* ============================================================ patterns ===
+   The components the revamp introduces. They live here rather than in
+   Tailwind classes because every one of them is a *composition* rule — where
+   the rules fall, how the light runs across a band — and those read far more
+   clearly as CSS than as a string of forty utilities.
+   ======================================================================== */
+
+/* The ground is white, not paper grey. Every surface on top of it is now
+   separated by a hairline, so the grey was doing nothing except making the
+   content column look like it was floating on a backdrop. */
+[data-product] .bg-page {
+  background: var(--surface);
+}
+
+/* ---- the wash zone: page title + figures, on one warm ground ----------
+   The negative margin cancels <main>'s own padding EXACTLY (px-5 py-6, and
+   sm:px-7 above 640) so the wash bleeds to the gutter the way a pwc.in
+   section band does. Getting this wrong by a few pixels is what leaves a
+   pale stripe down the side of the band. */
+[data-product] .hx-zone {
+  position: relative;
+  margin: -1.5rem -1.25rem 0;
+  padding: 0 1.25rem;
+  background: var(--glaze-wash);
+  border-bottom: 1px solid var(--rule);
+}
+@media (min-width: 640px) {
+  [data-product] .hx-zone {
+    margin: -1.5rem -1.75rem 0;
+    padding: 0 1.75rem;
+  }
+}
+[data-product] .hx-zone::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    var(--o) 0%,
+    rgba(253, 81, 8, 0.25) 22%,
+    rgba(253, 81, 8, 0) 55%
+  );
+}
+
+
+[data-product] .hx-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  flex-wrap: nowrap;
+  /* One masthead height across every desktop route. Metrics and tab strips
+     live in `hx-header-followup`, outside this measured band. */
+  box-sizing: border-box;
+  height: 72px;
+  padding: 10px 0;
+}
+[data-product] .hx-head > div:first-child {
+  flex: 1 1 32rem;
+  min-width: 0;
+}
+/* The display serif stays — it is the product's voice — but at enterprise
+   scale: the 34px print size read as zoom on a working screen. */
+[data-product] .hx-title {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  color: var(--ink);
+  font-size: clamp(23px, 1.6vw, 26px);
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-product] .hx-sub {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ink-body);
+  max-width: 64ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-product] .hx-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  flex: none;
+  margin-bottom: 0;
+}
+
+[data-product] .hx-header-followup {
+  margin: 0 -1.25rem;
+  padding: 0 1.25rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+}
+
+[data-product] .hx-summary-band {
+  margin: 0 -1.25rem;
+  padding: 0 1.25rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
+}
+@media (min-width: 640px) {
+  [data-product] .hx-header-followup {
+    margin: 0 -1.75rem;
+    padding: 0 1.75rem;
+  }
+  [data-product] .hx-summary-band {
+    margin: 0 -1.75rem;
+    padding: 0 1.75rem;
+  }
+}
+@media (max-width: 780px) {
+  [data-product] .hx-head {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 72px;
+  }
+  [data-product] .hx-actions {
+    width: 100%;
+  }
+}
+
+/* ---- figures: divided by rules, never boxed into tiles ---------------- */
+[data-product] .hx-figs {
+  display: grid;
+  grid-template-columns: repeat(var(--hx-cols, 4), minmax(0, 1fr));
+  border-top: 1px solid rgba(20, 23, 28, 0.16);
+}
+/* Wrapped rows need their own hairline back, and the first cell of each row
+   must lose the left rule or the grid reads as a box. Handled per column
+   count rather than generically because :nth-child(n of S) is not safe here. */
+@media (max-width: 1180px) {
+  [data-product] .hx-figs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  [data-product] .hx-figs > *:nth-child(3n + 1) { border-left: 0; padding-left: 0; }
+  [data-product] .hx-figs > *:nth-child(n + 4) { border-top: 1px solid var(--rule); }
+}
+@media (max-width: 780px) {
+  [data-product] .hx-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-product] .hx-figs > *:nth-child(3n + 1) { border-left: 1px solid var(--rule); padding-left: 1.125rem; }
+  [data-product] .hx-figs > *:nth-child(odd) { border-left: 0; padding-left: 0; }
+  [data-product] .hx-figs > *:nth-child(n + 3) { border-top: 1px solid var(--rule); }
+}
+@media (max-width: 400px) {
+  [data-product] .hx-figs { grid-template-columns: 1fr; }
+  [data-product] .hx-figs > * { border-left: 0 !important; padding-left: 0 !important; border-top: 1px solid var(--rule); }
+  [data-product] .hx-figs > *:first-child { border-top: 0; }
+}
+[data-product] .hx-fig {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 1rem 1.125rem 1.125rem;
+  text-align: left;
+  border-left: 1px solid var(--rule);
+  transition: background var(--swift);
+  min-width: 0;
+}
+[data-product] .hx-fig:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+[data-product] button.hx-fig:hover {
+  background: var(--hover-veil);
+}
+[data-product] .hx-fig .k {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.085em;
+  text-transform: uppercase;
+  color: var(--ink-quiet);
+}
+[data-product] .hx-fig .v {
+  font-weight: 620;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.25rem, 1.5vw, 1.5rem);
+  line-height: 1.08;
+  margin-top: 0.25rem;
+}
+[data-product] .hx-fig .c {
+  font-size: 12px;
+  color: var(--ink-quiet);
+}
+[data-product] .hx-fig.is-warn .v {
+  color: var(--o-ink);
+}
+[data-product] .hx-fig.is-alert {
+  background: var(--glaze-peach);
+  overflow: hidden;
+  padding-left: 1.125rem;
+}
+[data-product] .hx-fig.is-alert .v {
+  color: var(--o-ink);
+}
+[data-product] .hx-fig.is-alert .k,
+[data-product] .hx-fig.is-alert .c {
+  color: #7a4a2e;
+}
+
+/* ---- the action band: pwc.in/services/global-capability-centre-gcc ---- */
+[data-product] .hx-band {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  text-align: left;
+  padding: 1.125rem 1.25rem;
+  background: var(--glaze-o);
+  color: #000;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--glow-o);
+  transition: filter var(--swift);
+}
+[data-product] .hx-band:hover {
+  filter: brightness(1.05);
+}
+[data-product] .hx-band .sq {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex: none;
+  border: 1.5px solid rgba(0, 0, 0, 0.6);
+  position: relative;
+  z-index: 1;
+}
+[data-product] .hx-band .txt {
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
+[data-product] .hx-band .lbl {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(0, 0, 0, 0.68);
+}
+[data-product] .hx-band .hd {
+  display: block;
+  font-size: clamp(0.9375rem, 1.3vw, 1.125rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.008em;
+}
+[data-product] .hx-band .go {
+  margin-left: auto;
+  position: relative;
+  z-index: 1;
+  flex: none;
+  transition: transform var(--swift);
+}
+[data-product] .hx-band:hover .go {
+  transform: translateX(4px);
+}
+
+/* ---- section head: editorial, not a caps label ------------------------ */
+[data-product] .hx-sect {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 1.75rem 0 0.875rem;
+}
+[data-product] .hx-sect .bar {
+  width: 1.875rem;
+  height: 4px;
+  flex: none;
+  align-self: center;
+  background: var(--glaze-o);
+}
+[data-product] .hx-sect h2 {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  color: var(--ink);
+  font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+[data-product] .hx-sect .rest {
+  margin-left: auto;
+  font-size: 12.5px;
+  color: var(--ink-quiet);
+}
+
+/* ---- Context Helix dashboard ------------------------------------------
+   Dashboard content uses the application sans and compact bordered surfaces.
+   Its page header deliberately inherits the same shared header treatment as
+   every other Helix route. */
+[data-product='helix'] .hx-dashboard .hx-sect h2 {
+  font-family: var(--font-sans);
+  font-weight: 650;
+  letter-spacing: -0.018em;
+}
+[data-product='helix'] .hx-dashboard .hx-sect {
+  gap: 0;
+  padding: 1.5rem 0 0.75rem;
+}
+[data-product='helix'] .hx-dashboard .hx-sect .bar {
+  display: none;
+}
+[data-product='helix'] .hx-dashboard .hx-sect p {
+  margin-top: 0.3rem;
+  color: var(--ink-body);
+  font-size: 13px;
+  line-height: 1.45;
+}
+[data-product='helix'] .hx-dashboard .hx-sect h2 {
+  font-size: clamp(1.0625rem, 1.2vw, 1.1875rem);
+}
+.hx-dashboard-section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.hx-dashboard-section-title > svg {
+  flex: none;
+  color: var(--o-ink);
+  stroke-width: 2;
+}
+[data-product='helix'] .hx-dashboard .hx-chart-frame {
+  border-radius: 12px;
+  border-color: rgba(20, 23, 28, 0.09);
+  box-shadow: 0 1px 2px rgba(20, 23, 28, 0.035), 0 8px 24px -22px rgba(20, 23, 28, 0.28);
+}
+[data-product='helix'] .hx-dashboard .hx-chart-title {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+[data-product='helix'] .hx-dashboard .hx-chart-question {
+  font-size: 13px;
+  color: var(--ink-body);
+}
+[data-product='helix'] .hx-dashboard .hx-chart-source {
+  font-size: 12px;
+  color: var(--ink-quiet);
+}
+.hx-dashboard-metrics {
+  position: relative;
+  margin: 0 -1.25rem;
+  padding: 0.75rem 1.25rem 1rem;
+  border-bottom: 1px solid var(--rule);
+  background:
+    radial-gradient(120% 90% at 96% -18%, rgba(253, 81, 8, 0.045) 0%, rgba(253, 81, 8, 0) 58%),
+    linear-gradient(180deg, var(--g-50) 0%, var(--surface) 55%);
+}
+.hx-dashboard-metrics .hx-figs {
+  gap: 0.625rem;
+  border-top: 0;
+}
+.hx-dashboard-metrics .hx-figs > .hx-fig {
+  min-height: 6.75rem;
+  padding: 0.875rem 0.925rem !important;
+  border: 1px solid rgba(20, 23, 28, 0.09) !important;
+  border-radius: 10px;
+  background: var(--surface);
+}
+.hx-dashboard-metrics button.hx-fig:hover {
+  border-color: rgba(20, 23, 28, 0.18) !important;
+  background: var(--surface);
+  transform: translateY(-1px);
+}
+.hx-dashboard-metrics .hx-fig .k {
+  font-size: 10.5px;
+  letter-spacing: 0.065em;
+}
+.hx-dashboard-metrics .hx-fig .c {
+  line-height: 1.35;
+}
+@media (min-width: 640px) {
+  .hx-dashboard-metrics {
+    margin-right: -1.75rem;
+    margin-left: -1.75rem;
+    padding-right: 1.75rem;
+    padding-left: 1.75rem;
+  }
+}
+.hx-dashboard-status-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+}
+.hx-dashboard-command {
+  overflow: hidden;
+  border: 1px solid rgba(20, 23, 28, 0.1);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(20, 23, 28, 0.035), 0 10px 28px -24px rgba(20, 23, 28, 0.3);
+}
+.hx-dashboard-command-body {
+  border-top: 1px solid rgba(20, 23, 28, 0.09);
+}
+.hx-dashboard-status {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 1rem 1.125rem;
+  border: 0;
+  border-right: 1px solid rgba(20, 23, 28, 0.09);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  transition: border-color var(--swift), background var(--swift);
+}
+.hx-dashboard-status:hover {
+  background: var(--g-50);
+}
+.hx-dashboard-status:last-child { border-right: 0; }
+.hx-dashboard-status.is-alert { color: var(--ink); }
+.hx-dashboard-status-icon {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: none;
+  border-radius: 6px;
+  background: rgba(20, 23, 28, 0.06);
+  color: var(--ink-body);
+}
+.hx-dashboard-status.is-alert .hx-dashboard-status-icon {
+  background: var(--glaze-peach);
+  color: var(--o-ink);
+}
+.hx-dashboard-status strong,
+.hx-dashboard-status b,
+.hx-dashboard-status small { display: block; }
+.hx-dashboard-status > span:nth-child(2) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 0.5rem;
+  min-width: 0;
+}
+.hx-dashboard-status strong {
+  margin-right: 0;
+  font-size: 1.125rem;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.hx-dashboard-status b {
+  font-size: 13px;
+  line-height: 1.4;
+}
+.hx-dashboard-status small {
+  grid-column: 1 / -1;
+  margin-top: 0.125rem;
+  font-size: 12px;
+  color: var(--ink-quiet);
+}
+.hx-dashboard-panel {
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.hx-dashboard-command-body .hx-dashboard-panel + .hx-dashboard-panel {
+  border-left: 1px solid rgba(20, 23, 28, 0.09);
+}
+.hx-dashboard-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  border-bottom: 1px solid rgba(20, 23, 28, 0.1);
+}
+.hx-dashboard-panel-head h3 {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 650;
+}
+.hx-dashboard-panel-head p {
+  margin-top: 0.2rem;
+  color: var(--ink-quiet);
+  font-size: 12.5px;
+}
+.hx-dashboard-panel-head > a {
+  color: var(--o-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.hx-dashboard-list-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.625rem;
+  padding: 0.625rem 1rem;
+  border-bottom: 1px solid rgba(20, 23, 28, 0.07);
+  color: var(--ink);
+}
+.hx-dashboard-list-row:last-child { border-bottom: 0; }
+a.hx-dashboard-list-row:hover { background: var(--g-50); }
+.hx-dashboard-list-icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border-radius: 6px;
+  background: rgba(20, 23, 28, 0.05);
+  color: var(--ink-body);
+}
+.hx-dashboard-list-icon.is-alert {
+  background: var(--glaze-peach);
+  color: var(--o-ink);
+}
+.hx-dashboard-list-row strong {
+  display: block;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hx-dashboard-list-row small {
+  display: block;
+  overflow: hidden;
+  margin-top: 0.125rem;
+  color: var(--ink-quiet);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hx-dashboard-list-meta {
+  flex: none;
+  color: var(--ink-quiet);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.hx-dashboard-quiet {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 5rem;
+  padding: 1rem;
+  color: var(--ink-body);
+  font-size: 13px;
+}
+.hx-dashboard-filterbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  flex-wrap: wrap;
+  padding: 0.75rem;
+  border: 1px solid rgba(20, 23, 28, 0.1);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(20, 23, 28, 0.035);
+}
+.hx-dashboard-filter-intro {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 10.75rem;
+}
+.hx-dashboard-filter-intro strong,
+.hx-dashboard-filter-intro small {
+  display: block;
+}
+.hx-dashboard-filter-intro strong {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+.hx-dashboard-filter-intro small {
+  margin-top: 0.1rem;
+  color: var(--ink-quiet);
+  font-size: 11px;
+  line-height: 1.25;
+}
+.hx-dashboard-filter-icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border-radius: 8px;
+  background: var(--o-50);
+  color: var(--o-ink);
+}
+.hx-dashboard-filter-controls,
+.hx-dashboard-display-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.625rem;
+  flex-wrap: wrap;
+}
+.hx-dashboard-filter-controls {
+  flex: 1 1 42rem;
+}
+.hx-dashboard-filterbar label,
+.hx-dashboard-stage-filter {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  color: var(--ink-quiet);
+  font-size: 12px;
+}
+.hx-dashboard-filterbar label > span,
+.hx-dashboard-stage-filter > span {
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.035em;
+}
+.hx-dashboard-filterbar select {
+  min-height: 2.25rem;
+  border-color: rgba(20, 23, 28, 0.13);
+  border-radius: 8px;
+  background: var(--g-50);
+  font-size: 12.5px;
+}
+.hx-dashboard-filterbar select:hover,
+.hx-dashboard-filterbar select:focus {
+  border-color: rgba(20, 23, 28, 0.26);
+  background: var(--surface);
+}
+.hx-dashboard-stage-options {
+  display: flex;
+  min-height: 2.25rem;
+  overflow: hidden;
+  border: 1px solid rgba(20, 23, 28, 0.13);
+  border-radius: 8px;
+  background: var(--g-50);
+}
+.hx-dashboard-stage-options button {
+  min-width: 2.75rem;
+  padding: 0.375rem 0.625rem;
+  border-right: 1px solid rgba(20, 23, 28, 0.09);
+  color: var(--ink-body);
+  font-size: 12px;
+  font-weight: 550;
+}
+.hx-dashboard-stage-options button:last-child { border-right: 0; }
+.hx-dashboard-stage-options button:hover { background: var(--surface); }
+.hx-dashboard-stage-options button.is-active {
+  background: var(--glaze-o);
+  color: #000;
+  box-shadow: inset 0 0 0 1px rgba(197, 43, 9, 0.12);
+}
+.hx-dashboard-filter-divider {
+  width: 1px;
+  height: 2.25rem;
+  align-self: flex-end;
+  background: rgba(20, 23, 28, 0.11);
+}
+.hx-dashboard-clear {
+  align-self: flex-end;
+  min-height: 2.25rem;
+  padding: 0.4rem 0.625rem;
+  color: var(--o-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.hx-dashboard-scope-summary {
+  margin: 0.625rem 0 0.875rem;
+  color: var(--ink-body);
+  font-size: 12.5px;
+}
+[data-product='helix'] .hx-dashboard .hx-chart-frame .hx-empty {
+  min-height: 11rem;
+  padding-top: 2rem;
+  padding-bottom: 2rem;
+}
+[data-product='helix'] .hx-dashboard .hx-chart-frame .hx-empty-title {
+  font-family: var(--font-sans);
+  color: var(--ink-body);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+@media (max-width: 900px) {
+  .hx-dashboard-status-grid { grid-template-columns: 1fr; }
+  .hx-dashboard-status {
+    border-right: 0;
+    border-bottom: 1px solid rgba(20, 23, 28, 0.09);
+  }
+  .hx-dashboard-status:last-child { border-bottom: 0; }
+  .hx-dashboard-command-body .hx-dashboard-panel + .hx-dashboard-panel {
+    border-top: 1px solid rgba(20, 23, 28, 0.09);
+    border-left: 0;
+  }
+  .hx-dashboard-filter-intro { flex-basis: 100%; }
+  .hx-dashboard-filter-controls { flex-basis: 100%; }
+  .hx-dashboard-clear { margin-left: 0; }
+}
+@media (max-width: 640px) {
+  .hx-dashboard-filter-divider { display: none; }
+  .hx-dashboard-display-controls { flex-basis: 100%; }
+  .hx-dashboard-filterbar label { flex: 1 1 8rem; }
+  .hx-dashboard-filterbar select { width: 100%; }
+}
+
+/* ---- the parallelogram object mark ------------------------------------ */
+[data-product] .hx-pgram {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+[data-product] .hx-pgram::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--o-100);
+  transform: skewX(-18deg);
+  transition: background var(--swift);
+}
+[data-product] .hx-pgram > * {
+  position: relative;
+  color: var(--o-ink);
+  transition: color var(--swift);
+}
+[data-product] tr:hover .hx-pgram::before,
+[data-product] a:hover .hx-pgram::before,
+[data-product] .surface-card-hover:hover .hx-pgram::before {
+  background: var(--o);
+}
+[data-product] tr:hover .hx-pgram > *,
+[data-product] a:hover .hx-pgram > *,
+[data-product] .surface-card-hover:hover .hx-pgram > * {
+  color: #000;
+}
+
+/* ---- the ranked ramp: "Domains 2035", applied to whatever is ranked --- */
+[data-product] .hx-ramp {
+  display: flex;
+  width: 100%;
+  height: 2.625rem;
+  gap: 2px;
+  align-items: stretch;
+}
+[data-product] .hx-ramp > * {
+  position: relative;
+  min-width: 2px;
+  background: var(--g-200);
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  transition:
+    outline-color var(--swift),
+    filter var(--swift);
+}
+/* One rule gives every band in the ramp the same light source. */
+[data-product] .hx-ramp > *::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0) 46%,
+    rgba(120, 30, 0, 0.14) 100%
+  );
+}
+[data-product] .hx-ramp > *:hover {
+  outline-color: #000;
+  filter: brightness(1.06);
+  z-index: 2;
+}
+
+/* ---- flat selectable block: the Value-in-Motion scenario bar ----------- */
+[data-product] .hx-block {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 1.375rem 1.3125rem 1.4375rem;
+  /* A FLOOR, NOT A FIXED HEIGHT. The row already stretches to its tallest
+     card; this stops four one-product lakes collapsing into a strip that
+     reads as a table row with a border round it. Content past the floor
+     still grows the card. */
+  min-height: 208px;
+  background: var(--surface);
+  /* THE PEACH EDGE, the same one every other card carries — see
+     `.hx-card-soft`. A 2px orange TOP edge was tried here once and taken out:
+     it follows the 10px radius, so it arcs into the border at both corners and
+     the card reads as a tab. An edge all the way round does not do that. */
+  border: 1px solid var(--rule-peach);
+  /* ROUNDED AND RAISED, under the destination-card exemption in rule 1. These
+     navigate on click, which is the category that decision already covers, and
+     8px is the curve it names — the same one AgentCore's controls carry, so a
+     reader crossing between the two products sees one system. */
+  border-radius: 10px;
+  box-shadow:
+    0 1px 2px rgb(16 18 22 / 0.04),
+    0 5px 18px -10px rgb(208 74 2 / 0.22);
+  text-align: left;
+  position: relative;
+  overflow: hidden;
+  transition:
+    box-shadow var(--swift),
+    transform var(--swift),
+    border-color var(--swift);
+}
+/* Panels and destination cards carry a soft lift now, so a page reads as
+   surfaces on a ground rather than outlines on paper. Rule 2 still holds for
+   what it was written about — the shadow is a hairline's worth of depth, not
+   elevation, and true overlays keep theirs. */
+[data-product] .panel,
+[data-product] .surface-card {
+  box-shadow:
+    0 1px 2px rgba(16, 18, 22, 0.04),
+    0 4px 12px -6px rgba(16, 18, 22, 0.07) !important;
+}
+
+/* ---- the shared soft card ---------------------------------------------
+   One curve and one shadow for every card-shaped surface that is not a data
+   panel: the lake blocks above, the method cards on Methods, the model cards
+   in Model Fabric. Named rather than repeated as utilities so the surfaces
+   cannot drift, and so rule 1's exemption has a single thing to name. */
+/* ONE CARD TREATMENT ACROSS THE PRODUCT, and it is the connector grid's.
+   `.tile-warm` in pwc.css is the same recipe — a white reading surface, a
+   peach edge and a warm halo — and these two classes carry it to the lake
+   blocks and to every card inside a product: Data Fabric's sources, the
+   method tiles, Model Fabric's two slots and the Semantic Model card.
+
+   THE SURFACE STAYS WHITE. An earlier version tinted the whole card peach and
+   it was wrong for a reason worth keeping written down: a coloured ground sits
+   behind every vendor logo in the grid, and the logos are the one thing on
+   these cards that has earned a colour. The warmth belongs on the edge. */
+[data-product] .hx-card-soft {
+  border: 1px solid var(--rule-peach);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow:
+    0 1px 2px rgb(16 18 22 / 0.04),
+    0 5px 18px -10px rgb(208 74 2 / 0.22);
+  transition:
+    box-shadow var(--swift),
+    transform var(--swift),
+    border-color var(--swift);
+}
+[data-product] .hx-card-soft:hover {
+  transform: translateY(-2px);
+  border-color: rgb(208 74 2 / 0.55);
+  box-shadow:
+    0 2px 4px rgb(16 18 22 / 0.05),
+    0 12px 28px -12px rgb(208 74 2 / 0.42);
+}
+/* Buttons get a keyboard equivalent of the hover: the method tiles and the
+   lake blocks navigate on click, and hover is not reachable from a keyboard. */
+[data-product] .hx-card-soft:focus-visible,
+[data-product] .hx-block:focus-visible {
+  outline: none;
+  border-color: rgb(208 74 2 / 0.7);
+  box-shadow:
+    0 0 0 3px rgb(208 74 2 / 0.12),
+    0 12px 28px -12px rgb(208 74 2 / 0.42);
+}
+/* A `.hx-card-warm` peach variant was tried here and removed: tinting the
+   whole surface put a colour behind every vendor logo in the grid, and the
+   logos are the one thing on these cards that has earned one. The cards stay
+   on the neutral surface — the same one the Semantic Model card uses. */
+
+/* The chosen one keeps the brand edge it always had — that is a STATE, and
+   the only place on these cards where colour means something. */
+[data-product] .hx-card-soft.is-active {
+  border-color: var(--o, #fd5108);
+  background: var(--glaze-peach-soft);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-product] .hx-card-soft:hover { transform: none; }
+}
+
+/* THE FOUR-STEP PEACH RAMP WAS HERE, AND IT WAS THE WRONG IDEA.
+   Four cards in four deepening oranges reads as a ranking or a severity
+   scale — the reader's first question becomes "why is the last one darkest?"
+   These are peers ordered by date, and the section heading already says
+   "Newest first". Colour that encodes nothing still gets decoded.
+
+   So: ONE neutral surface, and the brand spends itself on a single accent —
+   the glyph plate. Everything else that carries colour here is a real vendor
+   logo, which is the only colour on the card that means something. */
+
+/* Hover LIFTS rather than repaints, so a card does not change colour on the
+   way to being clicked. */
+[data-product] .hx-block:hover {
+  transform: translateY(-2px);
+  border-color: rgb(208 74 2 / 0.55);
+  box-shadow:
+    0 2px 4px rgb(16 18 22 / 0.05),
+    0 12px 28px -12px rgb(208 74 2 / 0.42);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-product] .hx-block:hover { transform: none; }
+}
+
+/* ---- the head: mark, name, and what the card holds -------------------- */
+[data-product] .hx-block .head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  z-index: 1;
+}
+/* THE CARD'S ONE BRAND MOMENT. Peach plate, orange glyph — small, and the only
+   filled colour on the surface that is not a vendor's own logo. */
+[data-product] .hx-block .mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: var(--glaze-peach-soft);
+  border: 1px solid var(--rule-peach);
+  color: #c2410c;
+}
+/* THE NAME IS THE HEADLINE, and weight is dialled back across the whole card.
+   Everything here was once 600-650 — name, count, product, source chip — so
+   there was no typographic hierarchy at all, just four sizes of bold. The name
+   keeps enough weight to lead; everything under it steps down. */
+[data-product] .hx-block .nm {
+  font-size: 15px;
+  font-weight: 560;
+  letter-spacing: -0.008em;
+  line-height: 1.3;
+  color: var(--ink);
+  min-width: 0;
+}
+/* The lake's own description, when one was typed. Two lines at most: this is
+   a card in a row of four, and prose that sets the row's height by being the
+   longest is prose that should have been on the lake's own page. */
+[data-product] .hx-block .note {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-body);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  position: relative;
+  z-index: 1;
+}
+/* The products, under a hairline so they read as contents of the lake rather
+   than more attributes of it. */
+/* FLOWS FROM THE TOP, deliberately not pinned to the bottom.
+   `margin-top: auto` looked right while every card held the same lines, and
+   wrong the moment one gained a description: the cards stretch to a common
+   height, so the three without one pushed their single product to the floor
+   with a band of empty peach above it. Content reads down from the name; the
+   slack belongs at the bottom. */
+[data-product] .hx-block .items {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 2px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+  position: relative;
+  z-index: 1;
+}
+[data-product] .hx-block .it { display: flex; flex-direction: column; gap: 5px; }
+[data-product] .hx-block .it + .it {
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+[data-product] .hx-block .it-nm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 520;
+  line-height: 1.35;
+  color: var(--ink);
+}
+[data-product] .hx-block .it-ico { flex: none; color: #c2410c; }
+[data-product] .hx-block .it-note {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--ink-body);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ---- the systems a product reads -------------------------------------- */
+[data-product] .hx-block .srcs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+/* NEUTRAL CHIPS. Peach-outlined chips put a third orange on a card that
+   already had an orange plate and an orange rule, and they fought the vendor
+   logos sitting inside them — which are the one thing here that has earned a
+   colour. Grey frame, coloured mark. */
+[data-product] .hx-block .src {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 3px 9px 3px 3px;
+  border-radius: 999px;
+  background: var(--g-50, #f7f8f9);
+  border: 1px solid var(--rule);
+}
+/* THE PLATE IS WHY THE ROW LOOKS DELIBERATE. These marks are not drawn to a
+   common spec — PostgreSQL arrives as a bare elephant on transparent, Dropbox
+   as a white glyph on its own blue tile. Framing each one identically and
+   letting it `contain` inside is what makes nine vendors read as one row. */
+[data-product] .hx-block .src-logo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #fff;
+  color: var(--ink-quiet);
+}
+[data-product] .hx-block .src-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+[data-product] .hx-block .src-nm {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--ink-body);
+  white-space: nowrap;
+}
+/* "2" rather than a second identical logo — see `stack()` in patterns.tsx. */
+[data-product] .hx-block .src-n {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: var(--g-200);
+  color: var(--ink-body);
+}
+[data-product] .hx-block .srcs.none,
+[data-product] .hx-block .items.empty {
+  font-size: 11.5px;
+  color: var(--ink-quiet);
+}
+
+/* ---- empty state ------------------------------------------------------ */
+/*
+ * NOT A PARALLELOGRAM, and not peach.
+ *
+ * The skewed block is a real PwC device — `scripts/check_pwc_brand.py` says so
+ * — but it names the register it belongs to: "large decorative shapes (the
+ * parallelogram over the hero photograph)". At 3rem, wrapped around a 16px
+ * glyph that has to be counter-skewed to sit straight again, it stops reading
+ * as a brand device and starts reading as a box someone knocked out of square.
+ *
+ * The colour was the bigger problem. An empty state's job is to be QUIET: it
+ * marks the one region of the screen where there is nothing. A saturated peach
+ * fill made it the loudest thing on the page and put it in direct competition
+ * with the orange "New product" button two inches above — which is the actual
+ * next step, and should be the only warm thing in view.
+ *
+ * So: a hairline ring on a near-paper fill, and the glyph in the quiet ink.
+ * Every token here has a dark-mode value already, so this follows the theme
+ * without a second rule.
+ */
+[data-product] .hx-empty-mark {
+  display: inline-grid;
+  place-items: center;
+  /* PADDING, NOT A FIXED BOX. The mark holds two very different things: a 19px
+     lucide glyph on most empty states, and the 44px `ContextMark` illustration
+     on Products. A fixed 2.5rem square fitted the first and cropped the second.
+     Sizing from the content gives a ~41px disc around a small glyph and a ~66px
+     one around the illustration, with the same ring of breathing space in both
+     — and no `:has()`, which would silently crop on a browser that lacks it. */
+  padding: 0.7rem;
+  border-radius: 999px;
+  background: var(--o-100);
+  color: var(--o);
+}
+
+/* ---- entrance motion -------------------------------------------------- */
+@keyframes hx-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+[data-product] .hx-rise > * {
+  animation: hx-rise 380ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+[data-product] .hx-rise > *:nth-child(1) { animation-delay: 0ms; }
+[data-product] .hx-rise > *:nth-child(2) { animation-delay: 45ms; }
+[data-product] .hx-rise > *:nth-child(3) { animation-delay: 90ms; }
+[data-product] .hx-rise > *:nth-child(4) { animation-delay: 135ms; }
+[data-product] .hx-rise > *:nth-child(5) { animation-delay: 180ms; }
+[data-product] .hx-rise > *:nth-child(6) { animation-delay: 225ms; }
+[data-product] .hx-rise > *:nth-child(n + 7) { animation-delay: 260ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-product] .hx-rise > * {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* ---- ramp chrome ------------------------------------------------------ */
+[data-product] .hx-ramp-wrap {
+  padding: 1.125rem 0 1.375rem;
+}
+[data-product] .hx-ramp-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5625rem;
+}
+[data-product] .hx-ramp-top .lede {
+  font-size: 12.5px;
+  color: var(--ink-body);
+  margin: 0;
+}
+[data-product] .hx-ramp-top .lede b {
+  color: var(--ink);
+  font-weight: 700;
+}
+[data-product] .hx-ramp > * span {
+  position: absolute;
+  left: 0.5rem;
+  bottom: 0.4375rem;
+  font-size: 11px;
+  font-weight: 700;
+  color: #000;
+  white-space: nowrap;
+  pointer-events: none;
+}
+[data-product] .hx-ramp-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 0.625rem 0 0;
+  font-size: 12px;
+  color: var(--ink-quiet);
+  min-height: 1.25rem;
+}
+[data-product] .hx-ramp-legend .nm {
+  color: var(--ink);
+  font-weight: 700;
+}
+[data-product] .hx-ramp-legend .sw {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex: none;
+}
+
+/* ---- block row -------------------------------------------------------- */
+[data-product] .hx-blocks {
+  display: grid;
+  grid-template-columns: repeat(var(--hx-bcols, 4), minmax(0, 1fr));
+  gap: 0.625rem;
+}
+@media (max-width: 1180px) {
+  [data-product] .hx-blocks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  [data-product] .hx-blocks { grid-template-columns: 1fr; }
+}
+
+/* ---- rail lockup: two lines, the way the mock sets it ----------------- */
+[data-product] .hx-lockup {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--g-200);
+  height: 1.75rem;
+}
+/* The landing masthead's wordmark, at rail size: Charter, 400, -0.016em.
+   `font-weight: 400` is load-bearing — `b` defaults to bold and Charter has no
+   bold file, so leaving it would synthesise one by smearing the outline. */
+[data-product] .hx-lockup b {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 400;
+  color: var(--ink);
+  letter-spacing: -0.016em;
+  line-height: 1.1;
+}
+
+/* ---- topbar: search field, kbd hint, profile -------------------------- */
+[data-product] .hx-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.125rem;
+  padding: 0 0.5rem 0 0.625rem;
+  border: 1px solid var(--g-300);
+  background: var(--surface);
+  color: var(--ink-quiet);
+  font-size: 13px;
+  width: 15rem;
+  transition: border-color var(--swift);
+}
+[data-product] .hx-search:hover {
+  border-color: var(--ink);
+}
+[data-product] .hx-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.4375rem;
+  font-size: 12px;
+  color: var(--ink-quiet);
+  min-width: 0;
+}
+[data-product] .hx-crumbs a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+[data-product] .hx-crumbs .now {
+  color: var(--ink);
+  font-weight: 700;
+}
+[data-product] .hx-profile {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.125rem;
+  padding: 0 0.5rem 0 0.25rem;
+  border: 1px solid transparent;
+  transition: border-color var(--swift), background var(--swift);
+}
+[data-product] .hx-profile:hover {
+  border-color: var(--g-300);
+  background: var(--surface);
+}
+[data-product] .hx-avatar {
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--o-ink);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+[data-product] .hx-navcount {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--hx-warn);
+  background: var(--hx-warn-bg);
+  border: 1px solid var(--hx-warn-line);
+  padding: 0 0.3125rem;
+  height: 1.125rem;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* ---- the toolbar the mock uses over a list ---------------------------- */
+[data-product] .hx-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.875rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+[data-product] .hx-toolbar .grow {
+  flex: 1 1 17rem;
+  min-width: 11rem;
+  max-width: 26rem;
+  position: relative;
+}
+[data-product] .hx-toolbar label {
+  font-size: 12px;
+  color: var(--ink-quiet);
+  white-space: nowrap;
+}
+[data-product] .hx-toolbar .spacer {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+[data-product] .hx-toolbar .input-search {
+  height: 2.125rem;
+  padding: 0 0.625rem 0 2rem;
+  border: 1px solid var(--g-300);
+  background: var(--surface);
+  font-size: 13px;
+  color: var(--ink);
+  width: 100%;
+  transition: border-color var(--swift), box-shadow var(--swift);
+}
+[data-product] .hx-toolbar .input-search:hover { border-color: var(--g-700); }
+[data-product] .hx-toolbar .input-search:focus {
+  border-color: var(--o-ink);
+  box-shadow: inset 0 0 0 1px var(--o-ink);
+  outline: none;
+}
+
+/* ======================================================== the brand band ====
+   The pwc.in section pattern, at full size: copy on a pale panel to the left,
+   photography to the right, and PwC's own orange parallelogram slabs laid
+   across the image and bleeding off the frame. This is the treatment the
+   first-run screen used; giving the working screen a 5.5rem crop of it instead
+   read as a fragment, so the band is now the same size on both.
+   ========================================================================= */
+[data-product] .hx-brandband {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  align-items: stretch;
+  background: var(--glaze-peach-soft);
+  border: 1px solid var(--rule);
+}
+[data-product] .hx-brandband .copy {
+  padding: 2.25rem 2.25rem 2.375rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+[data-product] .hx-brandband h2 {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  color: var(--ink);
+  font-size: clamp(1.5rem, 2.4vw, 2.125rem);
+  line-height: 1.1;
+  letter-spacing: -0.014em;
+}
+[data-product] .hx-brandband p {
+  margin: 0.75rem 0 1.375rem;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink-body);
+  max-width: 46ch;
+}
+[data-product] .hx-brandband .row {
+  display: flex;
+  gap: 0.625rem;
+  flex-wrap: wrap;
+}
+[data-product] .hx-brandband .art {
+  position: relative;
+  overflow: hidden;
+  min-height: 17rem;
+}
+[data-product] .hx-brandband .art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (max-width: 1000px) {
+  [data-product] .hx-brandband {
+    grid-template-columns: 1fr;
+  }
+  [data-product] .hx-brandband .art {
+    min-height: 13rem;
+    order: -1;
+  }
+}
+@media (max-width: 640px) {
+  [data-product] .hx-brandband .copy {
+    padding: 1.75rem 1.25rem 2rem;
+  }
+}
+
+/* ---- the numbered step cards under it --------------------------------- */
+[data-product] .hx-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+  border-top: 0;
+}
+[data-product] .hx-steps > * {
+  position: relative;
+  background: var(--surface);
+  padding: 1.5rem 1.5rem 1.625rem;
+  text-align: left;
+  transition: background var(--swift);
+}
+[data-product] a.hx-step:hover {
+  background: var(--glaze-peach-soft);
+}
+[data-product] .hx-steps img {
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: 1rem;
+  display: block;
+}
+[data-product] .hx-steps b {
+  display: block;
+  font-size: 15px;
+  color: var(--ink);
+  margin-bottom: 0.375rem;
+}
+[data-product] .hx-steps span {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink-body);
+  display: block;
+  max-width: 42ch;
+}
+[data-product] .hx-steps i {
+  position: absolute;
+  right: 1.375rem;
+  top: 1.25rem;
+  font-style: normal;
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  color: rgba(253, 81, 8, 0.3);
+}
+@media (max-width: 900px) {
+  [data-product] .hx-steps {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   THE CHROME · a grey band, a white rail, orange for the selection
+   --------------------------------------------------------------------------
+   This replaces the peach experiment. That version washed the rail, the top
+   band and the page beneath them in one warm tint, which left brand orange
+   with nothing to say: when the whole frame is warm, "you are here" cannot be
+   warm too. The active cell had to be signalled by going LIGHTER than its
+   surroundings — the weakest emphasis there is.
+
+   So the frame goes neutral and the orange is spent in one place.
+
+     top band   #F4F5F7. It is chrome: it carries where you are and who you
+                are, both of which are text, and grey lets that text be the
+                loudest thing on it.
+     rail       white. A nav list is a column of labels; white gives their ink
+                the most contrast available.
+     ACTIVE     the only orange on either surface — a 3px bar, a tinted cell,
+                an orange glyph and a semibold label. Four signals on one row,
+                which is what makes it findable rather than merely correct.
+
+   Hooks are `[data-rail]`, `.nav-link` and `[data-topbar]` — the real shell's
+   markup. An earlier attempt used the mock's class names and silently did
+   nothing.
+   ========================================================================== */
+/* TOKENS, NOT LITERALS, and the colours are unchanged by it.
+
+   `--surface` is #fff in daylight and #1e2127 at night; `--g-50` is the
+   band; `--tint-strong` is the selected row. Written as `#ffffff` and
+   `#f4f5f7` this chrome stayed bright on a dark page whatever the theme
+   said, which `scripts/check_theme_tokens.py` refuses by name.
+
+   The daylight values are within a shade of the literals they replace, so
+   the grey band, white rail and orange selection look exactly as chosen. */
+[data-product='helix'] [data-rail] {
+  background: var(--surface) !important;
+  border-right-color: var(--g-200);
+}
+[data-product='helix'] [data-rail] .nav-link {
+  color: var(--g-800);
+  font-weight: 500;
+}
+[data-product='helix'] [data-rail] .nav-link svg {
+  color: var(--g-700);
+}
+[data-product='helix'] [data-rail] .nav-link:hover {
+  background: var(--g-50);
+  color: var(--ink);
+}
+[data-product='helix'] [data-rail] .nav-link:hover svg {
+  color: var(--g-800);
+}
+/* THE ONE WARM THING. Tinted cell, orange glyph, ink label at 600 — and the
+   3px bar the shell already draws. Stacked rather than chosen between: at rail
+   width a single cue is easy to miss while scanning, and this row is the
+   answer to the question the rail exists to answer. */
+[data-product='helix'] [data-rail] .nav-link-active,
+[data-product='helix'] [data-rail] .nav-link-active:hover {
+  background: var(--tint-strong);
+  color: var(--ink);
+  font-weight: 600;
+}
+[data-product='helix'] [data-rail] .nav-link-active svg,
+[data-product='helix'] [data-rail] .nav-link-active:hover svg {
+  color: var(--o-ink);
+}
+/* Nested destinations remain subordinate without becoming fine print. */
+[data-product='helix'] [data-rail] .nav-child-link {
+  color: var(--g-800);
+  line-height: 1.35;
+}
+[data-product='helix'] [data-rail] .nav-child-link:hover {
+  background: var(--g-50);
+  color: var(--ink);
+}
+[data-product='helix'] [data-rail] .nav-child-link-active,
+[data-product='helix'] [data-rail] .nav-child-link-active:hover {
+  position: relative;
+  background: var(--tint-strong);
+  color: var(--ink);
+  font-weight: 600;
+}
+[data-product='helix'] [data-rail] .nav-child-link-active::before {
+  position: absolute;
+  left: 0;
+  top: 25%;
+  bottom: 25%;
+  width: 2px;
+  background: var(--glaze-o);
+  content: '';
+}
+/* Group labels are signposts, not content. Quiet, spaced, and grey — they must
+   not compete with the selection two rows below them. */
+[data-product='helix'] [data-rail] .text-ink-400,
+[data-product='helix'] [data-rail] .text-ink-500 {
+  color: var(--g-700) !important;
+}
+[data-product='helix'] [data-rail] .border-ink-900\/\[0\.06\],
+[data-product='helix'] [data-rail] .border-ink-900\/\[0\.07\] {
+  border-color: var(--g-200) !important;
+}
+
+/* ---- the top band -----------------------------------------------------
+   Grey against the white rail beside it. The seam that made the peach version
+   need a matching band is gone the other way: a white rail meeting a grey band
+   is a deliberate edge between two different things — navigation and chrome —
+   rather than two halves of one surface that failed to match.
+
+   The controls stay white with a grey hairline, all at one height, so a field,
+   a button, an icon and a chip read as one row rather than four weights. */
+[data-product='helix'] [data-topbar] {
+  background: var(--g-50) !important;
+  border-bottom-color: var(--g-200) !important;
+  backdrop-filter: none;
+}
+[data-product='helix'] [data-topbar] .hx-search,
+[data-product='helix'] [data-topbar] .btn-light,
+[data-product='helix'] [data-topbar] [data-topbar-item] > button,
+[data-product='helix'] [data-topbar] .hx-profile {
+  height: 2.125rem;
+  background: var(--surface);
+  border: 1px solid var(--g-200);
+  color: var(--ink);
+}
+[data-product='helix'] [data-topbar] .hx-search:hover,
+[data-product='helix'] [data-topbar] .btn-light:hover,
+[data-product='helix'] [data-topbar] [data-topbar-item] > button:hover,
+[data-product='helix'] [data-topbar] .hx-profile:hover {
+  border-color: var(--g-300);
+  background: var(--surface);
+}
+/* The bell stays bare — a status light, not an action. Boxing it would make an
+   unread dot look like a button. */
+[data-product='helix'] [data-topbar] .btn-ghost {
+  background: transparent;
+  border-color: transparent;
+}
+[data-product='helix'] [data-topbar] .btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.85);
+}
+[data-product='helix'] [data-topbar] .kbd {
+  background: var(--surface);
+  border-color: var(--g-200);
+  color: var(--g-700);
+}
+[data-product='helix'] [data-topbar] .hx-crumbs {
+  color: var(--g-700);
+}
+/* WHERE YOU ARE, in ink and at 600. On a grey band this is the highest-contrast
+   text in the chrome, which is correct: it is the one thing in the bar that
+   changes as you move. */
+[data-product='helix'] [data-topbar] .hx-crumbs .now {
+  color: var(--ink);
+  font-weight: 600;
+}
+[data-product='helix'] [data-topbar] .tb-sep {
+  background: var(--g-200);
+}
+/* The page below opens on white and keeps one faint warm breath in the far
+   corner — enough to place the product, far too little to compete with the
+   selection in the rail. */
+[data-product='helix'] .hx-zone {
+  /* Built from the neutral tokens rather than from `--glaze-band`, which is
+     peach: this zone is meant to be quiet, with one faint orange corner. The
+     ramp is #f5f7f8 -> #fff by day and #24272c -> #1e2127 by night, so it is
+     the same gesture in both. The orange stays a literal rgba on purpose —
+     the brand is the one ramp that must NOT re-theme. */
+  background:
+    radial-gradient(120% 90% at 96% -18%, rgba(253, 81, 8, 0.055) 0%, rgba(253, 81, 8, 0) 58%),
+    linear-gradient(180deg, var(--g-50) 0%, var(--surface) 42%);
+}
+
+/* ==========================================================================
+   THE CHAT SURFACE
+   --------------------------------------------------------------------------
+   Used by the Product Playground. Two panes: conversations on the left,
+   transcript and composer on the right — the arrangement every chat product
+   converged on, adopted here on purpose so nobody has to learn this screen.
+
+   Everything stays square. The reference screenshots this was drawn from are
+   heavily rounded, but the console squares every corner by a global rule, and
+   one rounded island in a squared product reads as a bug rather than as
+   emphasis. The warmth comes from the peach ground instead, which is the same
+   move the rail and top band already make.
+   ========================================================================== */
+[data-product] .hx-chat {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  /* Tall enough to be a room rather than a slot, and bounded so the composer
+     stays on screen instead of following the page scroll. */
+  /* FILLS THE TAB RATHER THAN SITTING IN IT. The border made this read as a
+     card floating on the page -- a room inside a room -- when the tab it
+     occupies is already the container. The rail's own `border-right` still
+     separates the two panes, which is the only division that means anything
+     here. */
+  /* A FALLBACK ONLY. The component measures its own top offset and sets an
+     exact pixel height, because the chrome above it differs by page depth
+     and no single subtraction is right everywhere. This is what shows for
+     the one frame before that runs. */
+  height: calc(100vh - 15rem);
+  min-height: 22rem;
+  /* BLEED PAST THE SHELL'S GUTTER. `AppShell` pads the content area
+     `px-5 sm:px-7`, which is right for prose and wrong for a two-pane
+     room: it left the conversation rail floating a gutter in from the
+     edge. Same negative-margin trick `.hx-zone` already uses, and the
+     numbers have to match that padding exactly. */
+  margin-left: -1.25rem;
+  margin-right: -1.25rem;
+  background: var(--surface);
+  overflow: hidden;
+}
+/* Full screen is a real mode, not a wider box: it leaves the page's scroll
+   context entirely so the transcript owns the whole viewport. */
+[data-product] .hx-chat.is-full {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  height: 100vh;
+  min-height: 0;
+  border: 0;
+}
+
+/* ---- conversations --------------------------------------------------- */
+[data-product] .hx-chat-rail {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  border-right: 1px solid var(--g-200);
+  /* THE SAME GROUND AS THE CONVERSATION. `--tint` washed the whole rail peach,
+     which read as a selected or highlighted state rather than as chrome, and
+     made the session list look like a different surface from the messages
+     beside it. The rule on the right is what separates them. */
+  background: var(--surface);
+}
+[data-product] .hx-chat-railhead {
+  padding: 0.75rem;
+  border-bottom: 1px solid var(--rule-peach);
+}
+[data-product] .hx-chat-new {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 2.25rem;
+  background: var(--surface);
+  border: 1px solid var(--rule-peach-hard);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  transition: border-color var(--swift), background var(--swift);
+}
+[data-product] .hx-chat-new:hover {
+  border-color: var(--o-ink);
+}
+[data-product] .hx-chat-new svg {
+  color: var(--o-ink);
+}
+[data-product] .hx-chat-sessions {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+[data-product] .hx-chat-railnote {
+  padding: 0.5rem 0.25rem;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: #7a4a2e;
+}
+[data-product] .hx-chat-session {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.4rem 0.5rem;
+  border-left: 2px solid transparent;
+  transition: background var(--swift);
+}
+[data-product] .hx-chat-session:hover {
+  background: rgba(255, 255, 255, 0.75);
+}
+[data-product] .hx-chat-session.is-on {
+  background: var(--surface);
+  border-left-color: var(--o);
+}
+[data-product] .hx-chat-sessionbtn {
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+}
+[data-product] .hx-chat-sessiont {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+[data-product] .hx-chat-sessionm {
+  font-size: 10.5px;
+  color: #a87e63;
+}
+/* Row actions appear on hover, and on keyboard focus — hover-only controls
+   are invisible to anyone tabbing through the list. */
+[data-product] .hx-chat-sessionacts {
+  display: flex;
+  gap: 0.125rem;
+  opacity: 0;
+  transition: opacity var(--swift);
+}
+[data-product] .hx-chat-session:hover .hx-chat-sessionacts,
+[data-product] .hx-chat-sessionacts:focus-within {
+  opacity: 1;
+}
+[data-product] .hx-chat-sessionacts button {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--ink-quiet);
+}
+[data-product] .hx-chat-sessionacts button:hover {
+  color: var(--o-ink);
+}
+
+/* ---- the conversation column ----------------------------------------- */
+[data-product] .hx-chat-main {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  background: var(--surface);
+}
+[data-product] .hx-chat-top {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0 1rem;
+  height: 2.875rem;
+  /* No fill. With the title and the grant sentence gone this held one button,
+     and a peach strip behind a single control reads as a bar that lost its
+     contents. */
+  background: transparent;
+}
+[data-product] .hx-chat-topt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+[data-product] .hx-chat-topt svg {
+  color: var(--o-ink);
+}
+[data-product] .hx-chat-topsub {
+  font-size: 11.5px;
+  color: var(--ink-quiet);
+}
+[data-product] .hx-chat-expand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: auto;
+  height: 1.75rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--g-300);
+  background: var(--surface);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-body);
+}
+[data-product] .hx-chat-expand:hover {
+  border-color: var(--o-ink);
+  color: var(--ink);
+}
+[data-product] .hx-chat-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* WHITE, AND MORE OF IT. The transcript sat on the page wash with 1.5rem of
+     head room; a reading surface wants its own ground and room to breathe. */
+  background: var(--surface);
+  padding: 2.25rem 1rem 1rem;
+}
+/* A measure, not a full-bleed row. Long prose set across 1400px is unreadable,
+   which is why every chat product caps its column at roughly this width. */
+[data-product] .hx-chat-col {
+  margin: 0 auto;
+  width: 100%;
+  max-width: 48rem;
+}
+[data-product] .hx-chat-foot {
+  /* A hairline, not a rule. The composer should look like it belongs to the
+     transcript above it rather than being fenced off from it. */
+  border-top: 1px solid var(--g-100);
+  background: var(--surface);
+  padding: 0.75rem 1rem 0.875rem;
+}
+[data-product] .hx-chat-disc {
+  margin-top: 0.5rem;
+  text-align: center;
+  font-size: 10.5px;
+  color: var(--ink-quiet);
+}
+
+/* ---- messages --------------------------------------------------------- */
+[data-product] .hx-ex {
+  margin-bottom: 1.75rem;
+}
+[data-product] .hx-msg {
+  display: flex;
+  gap: 0.75rem;
+}
+[data-product] .hx-msg.is-me {
+  justify-content: flex-end;
+  margin-bottom: 1rem;
+}
+/* The question is a bubble; the answer is not. That asymmetry is deliberate
+   and near-universal: a bubble reads as "something said", and an answer with
+   tables, SQL and citations in it is a document. Boxing it would force every
+   table inside a tinted card. */
+/* THE QUESTION: a soft pill, not a bordered card.
+   It was a peach rectangle with a 1px peach border and square corners — three
+   separate things drawing attention to the thing the reader already wrote. A
+   question needs to be identifiable at a glance and then get out of the way, so
+   it keeps a tint and loses the border and the corners. */
+[data-product] .hx-msg-bubble {
+  max-width: 78%;
+  padding: 0.7rem 1.05rem;
+  /* UNIFORM, NOT A TAIL. This was `1.15rem 1.15rem 0.35rem 1.15rem` — the
+     messaging-app convention of clipping the corner nearest the sender. At this
+     size and against a wide column it does not read as a tail; it reads as a
+     corner that failed to round. */
+  border-radius: 1.15rem;
+  /* DEEPER THAN `--o-100`. That token (#ffe8d4) is a WASH — it is the ground
+     behind a whole panel, and at bubble size a wash reads as washed out. This
+     is the same hue carrying enough saturation to hold an edge against white
+     without becoming a coloured block. */
+  background: #ffdcc2;
+  border: 0;
+  font-size: 14.5px;
+  line-height: 1.7;
+  /* Near-black, not `--ink`. Pure #000 on a warm tint is the harsh half of the
+     contrast problem; #303236 reads as solid and stays comfortable. */
+  color: var(--g-900);
+  white-space: pre-wrap;
+}
+/* THE ANSWER HAS NO AVATAR. A 28px orange square repeated beside every reply is
+   a column of decoration down the left of the transcript; the answer is the only
+   thing on that side, so nothing has to say which side it is. Kept as a rule
+   rather than deleted so the markup does not have to change. */
+[data-product] .hx-msg-avatar {
+  display: none;
+}
+/* Prose measure and prose leading. 1.6 at 13.5px is a UI density; an answer is
+   read as a paragraph, and DeepSeek, ChatGPT and Claude all sit near 1.75. */
+[data-product] .hx-msg-body {
+  min-width: 0;
+  flex: 1;
+}
+/* THE ANSWER IS SET BY `.hx-md`, NOT BY THE BODY — which is why setting a size
+   and a colour on the body above changed nothing. `.hx-md` is the shared
+   Markdown block: 13.5px in `--ink-body` (#4c5056, a mid grey). Correct for a
+   description inside a card, and far too light and too small for the one thing
+   on this screen somebody is actually reading.
+   Scoped to `.hx-msg-body` so every other Markdown surface in the product keeps
+   the density it was designed with. */
+[data-product] .hx-msg-body .hx-md {
+  font-size: 15px;
+  line-height: 1.78;
+  color: var(--g-900);
+}
+[data-product] .hx-msg-body .hx-md .hx-md-p {
+  margin: 0.75rem 0;
+}
+/* Air between turns. The exchanges ran together, which is most of why the
+   transcript read as dense: a question three lines below the previous answer
+   looks like part of it. */
+[data-product] .hx-msg.is-ai { margin-bottom: 1.75rem; }
+[data-product] .hx-msg.is-me { margin-bottom: 1.1rem; }
+[data-product] .hx-msg-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--g-100);
+}
+[data-product] .hx-foot-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-quiet);
+}
+[data-product] .hx-foot-btn:hover {
+  color: var(--o-ink);
+}
+[data-product] .hx-foot-chev {
+  transition: transform var(--swift);
+}
+[data-product] .hx-foot-chev.is-open {
+  transform: rotate(180deg);
+}
+[data-product] .hx-foot-meta {
+  display: flex;
+  gap: 0.75rem;
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--g-700);
+}
+
+/* ---- the three dots, while the gateway works ------------------------- */
+[data-product] .hx-thinking {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 12.5px;
+  color: var(--ink-quiet);
+}
+[data-product] .hx-thinking i {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--glaze-o);
+  animation: hx-bob 1.1s infinite ease-in-out;
+}
+[data-product] .hx-thinking i:nth-child(2) { animation-delay: 0.16s; }
+[data-product] .hx-thinking i:nth-child(3) { animation-delay: 0.32s; }
+[data-product] .hx-thinking em {
+  margin-left: 0.4rem;
+  font-style: normal;
+}
+@keyframes hx-bob {
+  0%, 80%, 100% { opacity: 0.28; transform: translateY(0); }
+  40%           { opacity: 1;    transform: translateY(-3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-product] .hx-thinking i { animation: none; opacity: 0.6; }
+}
+
+/* ---- verdict strips --------------------------------------------------- */
+[data-product] .hx-verdict {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0.5rem 0 0.75rem;
+  padding: 0.6rem 0.75rem;
+  font-size: 12.5px;
+  line-height: 1.6;
+  border: 1px solid;
+}
+[data-product] .hx-verdict svg { flex: none; margin-top: 2px; }
+[data-product] .hx-verdict.is-warn {
+  border-color: var(--hx-warn-line);
+  background: var(--hx-warn-bg);
+  color: var(--hx-warn);
+}
+[data-product] .hx-verdict.is-err {
+  border-color: var(--hx-err-line);
+  background: var(--hx-err-bg);
+  color: var(--hx-err);
+}
+[data-product] .hx-warns {
+  margin-top: 0.625rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--ink-body);
+}
+[data-product] .hx-warns li { padding-left: 0.75rem; text-indent: -0.75rem; }
+[data-product] .hx-warns li::before { content: '\00B7  '; color: var(--o-ink); }
+
+/* ---- citations -------------------------------------------------------- */
+[data-product] .hx-cites {
+  margin-top: 0.625rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+[data-product] .hx-cites li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  background: var(--g-50);
+  font-size: 12px;
+}
+[data-product] .hx-cites li.is-pin {
+  background: var(--hx-ok-bg);
+}
+[data-product] .hx-cite-n {
+  flex: none;
+  width: 1.1rem;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--g-700);
+  padding-top: 2px;
+}
+[data-product] .hx-cite-b { min-width: 0; flex: 1; }
+[data-product] .hx-cite-t { display: block; color: var(--ink); }
+[data-product] .hx-cite-r {
+  display: block;
+  font-size: 10.5px;
+  color: var(--ink-quiet);
+}
+[data-product] .hx-cite-tag {
+  flex: none;
+  padding: 1px 0.35rem;
+  border: 1px solid var(--hx-ok-line);
+  font-size: 9.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--hx-ok);
+}
+[data-product] .hx-cite-tag.is-warn {
+  border-color: var(--hx-warn-line);
+  color: var(--hx-warn);
+}
+
+/* ---- the opening screen ---------------------------------------------- */
+/* CENTRED, AND VERTICALLY TOO. The opener is now one line, and one line
+   pinned to the top of a tall empty column reads as a page that failed to
+   load the rest of itself. */
+[data-product] .hx-open {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 46vh;
+  padding: 1.5rem 0 0;
+  text-align: center;
+}
+[data-product] .hx-open-h {
+  font-family: var(--font-serif);
+  font-size: 32px;
+  font-weight: 400;
+  letter-spacing: -0.016em;
+  color: var(--ink);
+}
+/* One letter in the brand's own colour. The whole line in orange would be a
+   banner; a single glyph is a signature. */
+[data-product] .hx-open-i { color: var(--o-ink, #c2410c); }
+[data-product] .hx-open-p {
+  margin-top: 0.5rem;
+  max-width: 46ch;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink-body);
+}
+[data-product] .hx-open-card {
+  margin-top: 1.5rem;
+  background: var(--tint);
+  border: 1px solid var(--rule-peach);
+  padding: 0.75rem;
+}
+[data-product] .hx-open-t {
+  padding: 0.25rem 0.5rem 0.5rem;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+[data-product] .hx-open-row {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: 0.625rem;
+  padding: 0.55rem 0.5rem;
+  text-align: left;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-body);
+  transition: background var(--swift), color var(--swift);
+}
+[data-product] .hx-open-row svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--o);
+  transition: transform var(--swift);
+}
+[data-product] .hx-open-row:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+[data-product] .hx-open-row:hover svg { transform: translateX(3px); }
+
+/* ---- the composer ----------------------------------------------------- */
+/* THE BAR IS A PILL, and it is the only rounded thing on this screen for a
+   reason: it is the one control the page exists to offer. `hx-round` is not
+   used here because the radius must stay a radius rather than a full circle
+   when the textarea grows to three lines — so the composer joins rule 1's
+   exemption list by name, the same way the destination cards did.
+
+   The glow is a shadow, not a border. A 2px orange border on a resting input
+   reads as an error state in every other part of this console; a soft warm
+   halo says "this is the live control" without borrowing the colour that
+   means something went wrong. */
+[data-product] .hx-composer {
+  border: 1px solid var(--rule-peach);
+  border-radius: 26px;
+  background: var(--surface);
+  box-shadow:
+    0 1px 2px rgba(16, 18, 22, 0.04),
+    0 6px 22px -10px rgba(208, 74, 2, 0.28);
+  transition:
+    border-color var(--swift),
+    box-shadow var(--swift);
+}
+[data-product] .hx-composer:focus-within {
+  border-color: var(--o);
+  box-shadow:
+    0 1px 2px rgba(16, 18, 22, 0.05),
+    0 0 0 3px rgba(208, 74, 2, 0.10),
+    0 10px 30px -12px rgba(208, 74, 2, 0.40);
+}
+[data-product] .hx-composer-in {
+  display: block;
+  width: 100%;
+  resize: none;
+  border: 0;
+  outline: none;
+  padding: 0.9rem 1.25rem 0.3rem;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink);
+  background: transparent;
+  max-height: 10.5rem;
+}
+[data-product] .hx-composer-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.45rem 0.6rem 1rem;
+}
+/* ── Read-only product ──────────────────────────────────────────────────────
+   A control that simply does not respond is indistinguishable from a broken
+   page. The browser's default for a disabled button is an ordinary arrow
+   cursor and nothing else, so a reviewer clicks, gets no reaction, and clicks
+   again harder.
+
+   `[data-readonly]` is the disabled fieldset the cockpit wraps a product in
+   when the reader does not own it. `:disabled` therefore selects exactly the
+   controls that will refuse, and nothing that will not — the view switchers
+   and the bundle tree are spans on purpose, so they are untouched here. */
+[data-readonly] :disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+/* The lock appears on HOVER only. Rendered permanently it would put a glyph
+   beside every control on the page; the question it answers — "why did that
+   do nothing?" — is only ever asked while pointing at one. */
+[data-readonly] button:disabled {
+  position: relative;
+}
+[data-readonly] button:disabled:hover::after {
+  content: "🔒";
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  font-size: 9px;
+  line-height: 1;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--g-300);
+  pointer-events: none;
+}
+
+/* ── Read-as: who is asking, and which version answers ──────────────────────
+   One control replacing two selects. A native select cannot carry a stage
+   badge, a serving marker and a frozen date per row, and those three are what
+   tell a tester which line to pick — so this is a listbox, styled from the
+   same tokens so the dark-mode block below picks it up unchanged. */
+[data-product] .hx-readas {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 1.75rem;
+  padding: 0 0.45rem 0 0.6rem;
+  border: 1px solid var(--g-300);
+  background: var(--surface);
+  font-size: 11.5px;
+  color: var(--ink-quiet);
+  transition: border-color var(--swift), background var(--swift);
+}
+
+/* `.hx-actas` was the "Acting as" label. It is `.hx-pill` now and there are
+   two of them — the grant a run is recorded against, and the model that will
+   reason — because both are facts about the NEXT message and belong on the
+   control that sets them rather than in a paragraph above the screen. */
+[data-product] .hx-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 1.85rem;
+  padding: 0 0.55rem;
+  border: 1px solid var(--g-200);
+  border-radius: 999px;
+  background: var(--g-50);
+  font-size: 11.5px;
+  color: var(--ink-quiet);
+  transition: border-color var(--swift), background var(--swift);
+}
+[data-product] .hx-readas:hover { border-color: var(--g-700); }
+[data-product] .hx-readas-who {
+  font-weight: 600;
+  color: var(--ink);
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-product] .hx-readas-chev {
+  color: var(--g-700);
+  transition: transform var(--swift);
+}
+[data-product] .hx-readas-chev.is-open { transform: rotate(180deg); }
+
+[data-product] .hx-readas-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.05rem 0.4rem;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+[data-product] .hx-readas-tag.is-dev  { background: var(--g-100); color: var(--ink-quiet); }
+[data-product] .hx-readas-tag.is-pre  { background: var(--hx-warn-bg); color: var(--hx-warn); }
+[data-product] .hx-readas-tag.is-prod { background: var(--hx-ok-bg); color: var(--hx-ok); }
+
+[data-product] .hx-readas-pop {
+  position: absolute;
+  /* Upward: the composer is pinned to the bottom of the panel, so a menu that
+     opened downward would render off the end of it. */
+  bottom: calc(100% + 0.4rem);
+  left: 0;
+  z-index: 40;
+  min-width: 20rem;
+  max-height: 22rem;
+  overflow-y: auto;
+  padding: 0.35rem;
+  border: 1px solid var(--g-300);
+  background: var(--surface);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.13);
+  outline: none;
+}
+[data-product] .hx-readas-help {
+  padding: 0.4rem 0.55rem 0.5rem;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--ink-quiet);
+  border-bottom: 1px solid var(--rule);
+}
+[data-product] .hx-readas-grouph {
+  padding: 0.55rem 0.55rem 0.25rem;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-quiet);
+}
+[data-product] .hx-readas-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.4rem 0.55rem;
+  text-align: left;
+  font-size: 11.5px;
+  color: var(--ink);
+  background: transparent;
+}
+[data-product] .hx-readas-row.is-cursor { background: var(--g-100); }
+[data-product] .hx-readas-row.is-on { font-weight: 600; }
+/* Fixed width so the notes line up down the column. "Dev · live" and
+   "TEST · 0.1.0" are different lengths, and ragged badges make a short list
+   read as unrelated rows rather than one set of choices. */
+[data-product] .hx-readas-row .hx-readas-tag {
+  min-width: 5.75rem;
+  justify-content: center;
+}
+[data-product] .hx-readas-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 10.5px;
+  color: var(--ink-quiet);
+}
+[data-product] .hx-readas-serving {
+  padding: 0.02rem 0.3rem;
+  border: 1px solid var(--hx-ok-line);
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--hx-ok);
+}
+[data-product] .hx-readas-tick { margin-left: auto; color: var(--hx-ok); }
+
+[data-product] .hx-pill:hover {
+  border-color: var(--rule-peach);
+  background: var(--surface);
+}
+[data-product] .hx-pill select {
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 11.5px;
+  font-weight: 560;
+  color: var(--ink);
+  /* The chevron is drawn beside it, so the native one would be a second one. */
+  appearance: none;
+  max-width: 12rem;
+  cursor: pointer;
+}
+[data-product] .hx-pill svg { color: var(--g-700); }
+[data-product] .hx-pill-quiet { color: var(--ink-quiet); font-weight: 500; }
+[data-product] .hx-maskchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0 0.4rem;
+  height: 1.75rem;
+  border: 1px solid var(--hx-warn-line);
+  background: var(--hx-warn-bg);
+  font-size: 11px;
+  color: var(--hx-warn);
+}
+[data-product] .hx-composer-send {
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+  width: 2rem;
+  height: 2rem;
+  background: var(--glaze-o);
+  color: #000;
+  transition: filter var(--swift), opacity var(--swift);
+}
+[data-product] .hx-composer-send:hover:not(:disabled) { filter: brightness(1.06); }
+[data-product] .hx-composer-send:disabled {
+  background: var(--g-200);
+  color: var(--g-700);
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   RENDERED ANSWER CONTENT
+   --------------------------------------------------------------------------
+   The model emits markdown. Every rule below either gives an element the
+   typography it had nowhere else, or stops it widening the column — tables,
+   code and images are unbounded by nature, so each gets its own scrollport.
+   ========================================================================== */
+[data-product] .hx-md {
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--ink-body);
+}
+[data-product] .hx-md > *:first-child { margin-top: 0; }
+[data-product] .hx-md > *:last-child { margin-bottom: 0; }
+[data-product] .hx-md-p { margin: 0.625rem 0; }
+[data-product] .hx-md-h1,
+[data-product] .hx-md-h2 {
+  margin: 1.25rem 0 0.5rem;
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 400;
+  letter-spacing: -0.012em;
+  color: var(--ink);
+}
+[data-product] .hx-md-h2 { font-size: 17px; }
+[data-product] .hx-md-h3 {
+  margin: 1rem 0 0.375rem;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+[data-product] .hx-md-h4 {
+  margin: 0.875rem 0 0.25rem;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--ink-quiet);
+}
+[data-product] .hx-md-strong { font-weight: 700; color: var(--ink); }
+[data-product] .hx-md-ul,
+[data-product] .hx-md-ol {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+[data-product] .hx-md-ul { list-style: disc; }
+[data-product] .hx-md-ol { list-style: decimal; }
+[data-product] .hx-md-li { margin: 0.25rem 0; }
+[data-product] .hx-md-li::marker { color: var(--o-ink); }
+[data-product] .hx-md-quote {
+  margin: 0.75rem 0;
+  padding: 0.125rem 0 0.125rem 0.875rem;
+  border-left: 2px solid var(--o);
+  color: var(--ink-quiet);
+}
+[data-product] .hx-md-hr {
+  margin: 1.25rem 0;
+  border: 0;
+  border-top: 1px solid var(--g-200);
+}
+[data-product] .hx-md-a {
+  color: var(--o-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+[data-product] .hx-md-img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0.75rem 0;
+  border: 1px solid var(--g-200);
+}
+[data-product] .hx-md-code {
+  padding: 1px 0.3rem;
+  background: var(--g-50);
+  border: 1px solid var(--g-200);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--o-ink);
+}
+
+/* ---- tables ----------------------------------------------------------- */
+[data-product] .hx-md-tablewrap {
+  margin: 0.75rem 0;
+  overflow-x: auto;
+  border: 1px solid var(--g-200);
+}
+[data-product] .hx-md-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+[data-product] .hx-md-th {
+  position: sticky;
+  top: 0;
+  padding: 0.45rem 0.625rem;
+  background: var(--g-50);
+  border-bottom: 1px solid var(--g-200);
+  text-align: left;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-quiet);
+  white-space: nowrap;
+}
+[data-product] .hx-md-td {
+  padding: 0.4rem 0.625rem;
+  border-bottom: 1px solid var(--g-100);
+  color: var(--ink-body);
+  vertical-align: top;
+}
+[data-product] .hx-md-table tr:last-child .hx-md-td { border-bottom: 0; }
+/* Numbers align right and set in the mono face so columns of digits line up —
+   the one place proportional figures actively mislead. */
+[data-product] .hx-md-th.is-num,
+[data-product] .hx-md-td.is-num {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+[data-product] .hx-null {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--g-700);
+  font-style: italic;
+}
+
+/* ---- fenced code ------------------------------------------------------ */
+[data-product] .hx-code {
+  margin: 0.75rem 0;
+  border: 1px solid var(--g-200);
+  background: var(--g-50);
+}
+[data-product] .hx-code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.3rem 0.5rem 0.3rem 0.625rem;
+  background: var(--g-50);
+  border-bottom: 1px solid var(--g-200);
+}
+[data-product] .hx-code-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-quiet);
+}
+[data-product] .hx-code-lang svg { color: var(--o-ink); }
+[data-product] .hx-chat-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--ink-quiet);
+}
+[data-product] .hx-chat-copy:hover { color: var(--o-ink); }
+[data-product] .hx-code-body {
+  overflow-x: auto;
+  padding: 0.625rem 0.75rem;
+}
+
+/* ---- a result set ----------------------------------------------------- */
+[data-product] .hx-result {
+  margin: 0.75rem 0;
+  border: 1px solid var(--g-200);
+}
+[data-product] .hx-result-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.35rem 0.625rem;
+  background: var(--g-50);
+  border-bottom: 1px solid var(--g-200);
+}
+[data-product] .hx-result-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink);
+}
+[data-product] .hx-result-title svg { color: var(--o-ink); }
+[data-product] .hx-result-shape {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--g-700);
+}
+[data-product] .hx-result .hx-md-tablewrap {
+  margin: 0;
+  border: 0;
+  max-height: 22rem;
+  overflow-y: auto;
+}
+[data-product] .hx-result-more {
+  display: block;
+  width: 100%;
+  padding: 0.4rem;
+  border-top: 1px solid var(--g-200);
+  background: var(--surface);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--o-ink);
+}
+[data-product] .hx-result-more:hover { background: var(--g-50); }
+
+/* ---- a chart inside an answer ---------------------------------------- */
+[data-product] .hx-chartblock {
+  margin: 0.75rem 0;
+  padding: 0.75rem;
+  border: 1px solid var(--g-200);
+  background: var(--surface);
+}
+[data-product] .hx-chartblock-t {
+  margin-bottom: 0.5rem;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* The shell widens its gutter at `sm`, so the bleed has to widen with it. */
+@media (min-width: 640px) {
+  [data-product] .hx-chat { margin-left: -1.75rem; margin-right: -1.75rem; }
+}
+
+/* ---- narrow ----------------------------------------------------------- */
+/* Below this the two panes cannot both be useful, so the conversation list
+   folds away and the transcript takes the width. Hiding it beats squeezing
+   it to 90px. */
+@media (max-width: 900px) {
+  [data-product] .hx-chat {
+    grid-template-columns: minmax(0, 1fr);
+    height: calc(100vh - 14rem);
+  }
+  [data-product] .hx-chat-rail { display: none; }
+  [data-product] .hx-chat-topsub { display: none; }
+}
+
+
+/* The white-letter wordmark, wherever the chrome is dark. Two rules for the
+   two ways dark is reached -- the same pair every other block in this file
+   uses. `content` on a replaced element swaps the image and keeps the
+   element's own box, so the `h-6 w-auto` sizing in the shell still applies. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) [data-product='helix'] img[alt="PwC"] {
+    content: url('./assets/pwc-full/pwc-logo-white.svg');
+  }
+}
+:root[data-theme="dark"] [data-product='helix'] img[alt="PwC"] {
+  content: url('./assets/pwc-full/pwc-logo-white.svg');
+}
+
+/* ---- an action that needs to be noticed --------------------------------
+ *
+ * A PULSING RING, NOT A BLINK. A button that flashes on and off is hard to
+ * read at the moment you try to read it, and anything flashing more than three
+ * times a second is a WCAG 2.3.1 failure — the guideline exists because that
+ * rate can trigger seizures. This pulses a ring OUTWARD from the button over
+ * two seconds and never touches the button's own opacity, so the label stays
+ * solid and legible the whole time.
+ *
+ * Stops entirely under `prefers-reduced-motion`. The ring's resting state is
+ * the same colour at low alpha, so the emphasis survives without the motion —
+ * a reader who has asked for stillness still sees a highlighted control.
+ */
+@keyframes hx-attention {
+  0%   { box-shadow: 0 0 0 0 rgba(253, 81, 8, 0.55); }
+  70%  { box-shadow: 0 0 0 12px rgba(253, 81, 8, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(253, 81, 8, 0); }
+}
+[data-product] .hx-attention {
+  animation: hx-attention 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-product] .hx-attention {
+    animation: none;
+    box-shadow: 0 0 0 3px rgba(253, 81, 8, 0.28);
+  }
+}
+
+
+/* ---- work in progress -------------------------------------------------
+ * The same ring as `hx-attention`, in the success green, for something that
+ * is RUNNING rather than something that wants a click.
+ *
+ * A refresh takes minutes, and the only question its reader has while it runs
+ * is whether anything is happening at all. A static badge answers that badly:
+ * a run that has stalled looks exactly like one that is working. A pulse that
+ * only exists while the state is live is the cheapest honest answer, and it
+ * stops the moment the state does.
+ *
+ * Green, not brand orange: orange here would read as "press me", and this is
+ * the one thing on the page there is nothing to do about.
+ */
+@keyframes hx-working {
+  0%   { box-shadow: 0 0 0 0 rgba(31, 122, 108, 0.5); }
+  70%  { box-shadow: 0 0 0 10px rgba(31, 122, 108, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(31, 122, 108, 0); }
+}
+[data-product] .hx-working {
+  animation: hx-working 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-product] .hx-working {
+    animation: none;
+    box-shadow: 0 0 0 3px rgba(31, 122, 108, 0.3);
+  }
+}
+
+
+/* ---- evidence, grouped ------------------------------------------------
+ * A heading row inside the citation list. It is an `<li>` because it lives in
+ * the same `<ul>` as the rows it heads — a heading in a sibling element would
+ * let the two lists drift apart on wrap.
+ */
+[data-product] .hx-cites .hx-cite-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 0.25rem 0.3rem;
+  background: none;
+  border: 0;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-quiet);
+}
+[data-product] .hx-cites .hx-cite-head:first-child { padding-top: 0.2rem; }
+[data-product] .hx-cites .hx-cite-head span {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--o-ink);
+}
+/* The readable name carries the weight now that it is words rather than a key. */
+[data-product] .hx-cites .hx-cite-t {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  color: var(--ink-body);
+}
+
+/* ---- Marketplace product showcase ------------------------------------ */
+[data-product] .hx-market-search {
+  width: min(420px, calc(100vw - 3rem));
+}
+[data-product] .hx-market-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+/* A SHELF CARD, NOT A TABLE ROW. This is the one screen in the product where
+   somebody is BROWSING rather than working, so the card is allowed to look
+   like an object: a deeper radius than the working surfaces, and a warm rim
+   that says "published" without a second badge saying it.
+
+   The radius needs BOTH halves: `!important` here, and the class named in the
+   reset's `:not()` allowlist at the top of this file. `!important` alone is
+   not enough and fails silently -- the reset is `!important` too, and its ~45
+   chained `:not()` classes outrank any sane selector, so the declaration is
+   written, valid and dropped. That trap is documented under the reset; this
+   is the fifteenth class to hit it.
+
+   The glow is TWO shadows, not a thick border: a border eats layout and
+   shifts the content by a pixel on hover, which reads as a jump. The inner
+   ring carries the colour and the outer one lifts the card off the page. */
+[data-product] .hx-market-card {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid rgba(253, 81, 8, 0.22);
+  border-radius: 18px !important;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px rgba(253, 81, 8, 0.06),
+    0 2px 10px rgba(253, 81, 8, 0.07),
+    0 1px 2px rgba(16, 24, 40, 0.04);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+[data-product] .hx-market-card:hover {
+  border-color: rgba(253, 81, 8, 0.55);
+  box-shadow:
+    0 0 0 1px rgba(253, 81, 8, 0.14),
+    0 10px 30px rgba(253, 81, 8, 0.16),
+    0 6px 18px rgba(16, 24, 40, 0.07);
+  transform: translateY(-2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-product] .hx-market-card,
+  [data-product] .hx-market-card:hover { transition: none; transform: none; }
+}
+
+/* The sources this product reads, as marks rather than a sentence. A team
+   deciding whether to reuse a product asks "what is it built on" before it
+   asks anything else, and three logos answer that faster than three names. */
+[data-product] .hx-market-sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+[data-product] .hx-market-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.2rem 0.5rem 0.2rem 0.25rem;
+  border: 1px solid var(--g-200);
+  border-radius: 999px !important;
+  background: var(--surface);
+  font-size: 11px;
+  color: var(--g-700);
+  max-width: 100%;
+}
+[data-product] .hx-market-source > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-product] .hx-market-body {
+  display: flex;
+  min-height: 278px;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+}
+[data-product] .hx-market-lake {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--ink-quiet);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+[data-product] .hx-market-lake svg { flex: none; color: var(--o-ink); }
+[data-product] .hx-market-lake strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-product] .hx-market-product {
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--g-200);
+}
+[data-product] .hx-market-product-label {
+  margin-bottom: 0.3rem;
+  color: var(--ink-quiet);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+[data-product] .hx-market-title {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+[data-product] .hx-market-title:hover { color: var(--o-ink); }
+[data-product] .hx-market-description {
+  display: -webkit-box;
+  min-height: 40px;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  color: var(--ink-body);
+  font-size: 12px;
+  line-height: 1.6;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+[data-product] .hx-market-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+[data-product] .hx-market-meta > div { min-width: 0; }
+[data-product] .hx-market-meta dt {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--ink-quiet);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+[data-product] .hx-market-meta dt svg { color: var(--o-ink); }
+[data-product] .hx-market-meta dd {
+  margin-top: 0.3rem;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-product] .hx-market-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: auto;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--g-200);
+}
+[data-product] .hx-market-key {
+  overflow: hidden;
+  color: var(--ink-quiet);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 1020px) {
+  [data-product] .hx-market-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  [data-product] .hx-market-search { width: calc(100vw - 4rem); }
+  [data-product] .hx-market-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-product] .hx-market-governance { grid-column: 1 / -1; }
+  [data-product] .hx-market-body { min-height: 0; }
+}

@@ -1,0 +1,38 @@
+/* AgentFabric's entry stylesheet — ONE PostCSS root, and the order is the
+ * whole design.
+ *
+ * `postcss-import` inlines every file below into this one before Tailwind
+ * runs, which is what lets the Tailwind directives be declared exactly once
+ * (in `design/pwc.css`) while four stylesheets use `@layer` and `@apply`.
+ *
+ *   1 · design/pwc.css       the shared system: the directives, the PwC
+ *                            component layer, and the `--c-*` console tokens
+ *                            it imports in turn. The same file the shell and
+ *                            ContextLayer load, so there is one look and feel
+ *                            rather than three that agree today.
+ *   2 · style/classes.css    AgentFabric's component classes
+ *   3 · style/index.css      its token layer — REPAINTED to PwC. It has to
+ *                            land after the shared base, or the base's values
+ *                            would win and the restyle would be invisible.
+ *   4 · App.css              layout
+ *   5 · style/applies.css    350 `@apply` rules, which need every class above
+ *                            to already be defined
+ */
+@import '../design/pwc.css';
+@import './style/classes.css';
+@import './style/index.css';
+@import './App.css';
+@import './style/applies.css';
+
+/*   6 · design/helix.css     THE CONSOLE SURFACE, shared with Context Helix.
+ *                            Last on purpose: it has to beat this product's
+ *                            own token layer and its 350 `@apply` rules, or
+ *                            the restyle is invisible. Scoped to
+ *                            `[data-product]`, stamped in index.tsx. */
+@import '../design/helix.css';
+
+/*   7 · design/agentfabric.css  the product-specific half: this product's own
+ *                               token vocabulary re-expressed in the shared
+ *                               palette, plus the canvas and the node
+ *                               palette, which Helix has no counterpart for. */
+@import '../design/agentfabric.css';

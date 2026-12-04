@@ -1,0 +1,6 @@
+agents:
+- agent_id: 2cea99a8-c008-486c-bc04-1074c255d54b
+  agent_name: LLM Agent
+  version_number: v1
+  environment: 1
+  deployment_id: 744fc15b-813f-4181-86f7-02934e1c85d4

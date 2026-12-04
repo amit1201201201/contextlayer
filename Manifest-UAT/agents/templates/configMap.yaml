@@ -1,0 +1,254 @@
+{{- $vals := .Values -}}
+{{- $agents := .Files.Get "agents.yaml" | fromYaml -}}
+{{- range $agents.agents }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backend-env
+  namespace: {{ include "agents.namespace" (dict "Values" $vals "environment" .environment) }}
+data:
+  HOST_IP: "0.0.0.0"
+  CONFIG_DIR: "./src/backend/knowledge_base_storage"
+
+  LANGFUSE_BASE_URL: "http://langfuse-web.agentcore-platform.svc.cluster.local:3000"
+  LANGFUSE_HOST: "http://langfuse-web.agentcore-platform.svc.cluster.local:3000"
+  DEACTIVATE_TRACING: "false"
+  LANGFUSE_BOOTSTRAP_USER_EMAIL: "root@adarsh131110gmail.onmicrosoft.com"
+  OBS_PROVISIONING_ENABLED: "true"
+  LANGFUSE_HASH_STRATEGY_VERSION: "v1"
+  LANGFUSE_SCHEMA_VERSION_TAG: "current-local"
+  LANGFUSE_SCHEMA_LOCK: ""
+  AGENTCORE_PLATFORM_ROOT_EMAIL: "root@adarsh131110gmail.onmicrosoft.com"
+  BACKEND_PORT: "7860"
+  VITE_API_URL: "http://backend.agentcore-platform.svc.cluster.local:7860"
+
+  LOCALHOST_HOST: "0.0.0.0"
+  LOCALHOST_BACKEND_URL: "http://backend.agentcore-platform.svc.cluster.local:7860"
+  LOCALHOST_FRONTEND_ORIGIN: "https://agenthelix.98.70.239.18.nip.io"
+  LOCALHOST_TELEMETRY_BASE_URL: "http://backend.agentcore-platform.svc.cluster.local:7860"
+  LOCALHOST_TEAMS_BOT_BASE_URL: "http://backend.agentcore-platform.svc.cluster.local:7860"
+  LOCALHOST_TEAMS_GRAPH_REDIRECT_URI: "http://backend.agentcore-platform.svc.cluster.local:7860/api/teams/oauth/callback"
+  LOCALHOST_A2A_URL_EXAMPLE: "http://backend.agentcore-platform.svc.cluster.local:7860/api/a2a/{agent-id}"
+  LOCALHOST_MSAL_REDIRECT_URI: "window.location.origin/agents"
+  LOCALHOST_AGENTCORE_PUBLISH_URL: "https://agenthelix.98.70.239.18.nip.io:5839"
+  DEFAULT_CONNECTOR_HOST: "0.0.0.0"
+  AGENTCORE_PUBLISH_URL: "https://agenthelix.98.70.239.18.nip.io:5839"
+  MSAL_REDIRECT_URI: "window.location.origin/agents"
+  VITE_PROXY_TARGET: "http://backend.agentcore-platform.svc.cluster.local:7860"
+  BACKEND_URL: "http://backend.agentcore-platform.svc.cluster.local:7860"
+  CORS_ALLOW_ORIGIN: "https://agenthelix.98.70.239.18.nip.io;http://backend.agentcore-platform.svc.cluster.local:7860"
+  FORWARDED_ALLOW_IPS: "*"
+
+  SCARF_NO_ANALYTICS: "true"
+  DO_NOT_TRACK: "true"
+  ANONYMIZED_TELEMETRY: "false"
+
+  AUTH_REDIS_SECURITY_KEYS_ENABLED: "false"
+
+  ENABLE_SIGNUP: "true"
+  ENABLE_LOGIN_FORM: "true"
+  ENABLE_API_KEY: "true"
+  AUTO_LOGIN: "false"
+
+# FOR SSO 
+  AZURE_SSO_TENANT_ID: "c4903a80-1a95-4250-a3b7-6771b876534a"
+  AZURE_SSO_CLIENT_ID: "25500f64-a313-4475-8d02-fa021d741217"
+  AZURE_REDIRECT_URI: "window.location.origin/agents"
+
+# Redis new credentials 
+  REDIS_HOST: "amc-redis-d-e4qpu0.centralindia.redis.azure.net"
+  REDIS_PORT: "10000"
+  REDIS_SSL: "true"
+  REDIS_CACHE_EXPIRE: "3600"
+  REDIS_SOCKET_CONNECTION_TIMEOUT: "20"
+  REDIS_ENTRA_OBJECT_ID: "bc880f2e-bc57-4bff-b459-d6af5c39e900"
+  REDIS_ENTRA_SCOPE: "https://redis.azure.com/.default"
+
+## new details
+  REDIS_CLUSTER_POLICY: "OSSCluster"
+  #REDIS_CLUSTER_ENABLED: "false"
+  
+# FOR AGENTS 
+  ORCHESTRATOR_BASE_URL: "https://agenthelix.98.70.239.18.nip.io"
+
+# ????
+  DATA_DIR: "./data"
+  GLOBAL_LOG_LEVEL: "DEBUG"
+
+# blob storage 
+  STORAGE_TYPE: "azure"
+  AZURE_STORAGE_ACCOUNT_URL: "https://amcstorde4qpu0.blob.core.windows.net"
+  AZURE_STORAGE_CONTAINER_NAME: "agentcore-knowledge-container"
+  AZURE_RELEASE_DOCUMENTS_CONTAINER_NAME: "agentcore-release-documents"
+  AZURE_AI_SEARCH_ENDPOINT: "https://srch-mic-dev.search.windows.net"
+
+# MICRO SERVICE URL
+  MODEL_SERVICE_URL: "http://model.agentcore-platform.svc.cluster.local:8001"
+  MCP_SERVICE_URL: "http://mcp.agentcore-platform.svc.cluster.local:8002"
+  GUARDRAILS_SERVICE_URL: "http://guardrails.agentcore-platform.svc.cluster.local:8003"
+  PINECONE_SERVICE_URL: "http://pinecone.agentcore-platform.svc.cluster.local:8004"
+  GRAPH_RAG_SERVICE_URL: "http://graphrag.agentcore-platform.svc.cluster.local:8005"
+  REGION_GATEWAY_URL: "https://region.agentcore-platform.svc.cluster.local:8006"
+
+# KEYVAULT URL
+  AGENTCORE_KEY_VAULT_URL: "https://amc-kv-d-2knrl5.vault.azure.net/"
+  AGENTCORE_KEY_VAULT_SECRET_PREFIX: "agenthelix"
+
+### Key Vault Secret Names
+##################################################################################
+  AGENTCORE_KEY_VAULT_DATABASE_URL_SECRET_NAME: "agenthelix-shared-postgres-url"
+  AGENTCORE_KEY_VAULT_SECRET_KEY_SECRET_NAME: "agenthelix-backend-secret-key"
+  AGENTCORE_KEY_VAULT_AZURE_CLIENT_SECRET_SECRET_NAME: "agenthelix-azure-client-secret"
+  AGENTCORE_KEY_VAULT_MODEL_SERVICE_API_KEY_SECRET_NAME: "agenthelix-model-service-api-key"
+  AGENTCORE_KEY_VAULT_MCP_SERVICE_API_KEY_SECRET_NAME: "agenthelix-mcp-service-api-key"
+  AGENTCORE_KEY_VAULT_GUARDRAILS_SERVICE_API_KEY_SECRET_NAME: "agenthelix-guardrails-service-api-key"
+  AGENTCORE_KEY_VAULT_PINECONE_SERVICE_API_KEY_SECRET_NAME: "agenthelix-pinecone-service-api-key"
+  AGENTCORE_KEY_VAULT_GRAPH_RAG_SERVICE_API_KEY_SECRET_NAME: "agenthelix-graph-rag-service-api-key"
+  # Langfuse
+  AGENTCORE_KEY_VAULT_LANGFUSE_DB_URL: "agenthelix-langfuse-db-url"
+  AGENTCORE_KEY_VAULT_LANGFUSE_SALT_SECRET_NAME: "agenthelix-langfuse-salt"
+  AGENTCORE_KEY_VAULT_OBSERVABILITY_ENCRYPTION_KEY_SECRET_NAME: "agenthelix-langfuse-encryption-key"
+  AGENTCORE_KEY_VAULT_RABBITMQ_URL_SECRET_NAME: "agenthelix-rabbitmq-url"
+  AGENTCORE_KEY_VAULT_BACKEND_SERVICE_API_KEY_SECRET_NAME: "agenthelix-backend-service-api-key"
+  # Monitoring
+  AGENTCORE_KEY_VAULT_GRAFANA_API_KEY_SECRET_NAME: "agenthelix-grafana-api-key"
+  AGENTCORE_KEY_VAULT_PROMETHEUS_CLIENT_SECRET_SECRET_NAME: "agenthelix-prometheus-client-secret"
+  ## 24 new changes 
+  
+  AGENTCORE_KEY_VAULT_NEO4J_PASSWORD_SECRET_NAME: "agenthelix-rag-neo4j-password"
+  AGENTCORE_KEY_VAULT_LTM_EMBEDDING_API_KEY_SECRET_NAME: "agenthelix-ltm-embedding-api-key"
+  AGENTCORE_KEY_VAULT_LTM_PINECONE_API_KEY_SECRET_NAME: "agenthelix-rag-pinecone-api-key"
+  AGENTCORE_KEY_VAULT_INTERNAL_SECRET_SECRET_NAME: "agenthelix-internal-secret"
+
+  # LTM (Long Term Memory)
+  LTM_EMBEDDING_PROVIDER: "azure_openai"
+  LTM_EMBEDDING_MODEL: "text-embedding-3-small"
+  AGENTCORE_KEY_VAULT_LTM_EMBEDDING_API_KEY: "agenthelix-ltm-embedding-api-key"
+  LTM_AZURE_OPENAI_ENDPOINT: "https://openaipwc.openai.azure.com/"
+  LTM_AZURE_OPENAI_API_VERSION: "2024-02-01"
+  LTM_EMBEDDING_DIMENSIONS: "1536"
+  AGENTCORE_KEY_VAULT_LTM_PINECONE_API_KEY: "agenthelix-rag-pinecone-api-key"
+  LTM_PINECONE_INDEX: "agentcore-ltm"
+  LTM_PINECONE_CLOUD: "aws"
+  LTM_PINECONE_REGION: "us-east-1"
+  LTM_NEO4J_GRAPH_KB_ID: "ltm"
+
+  # RabbitMQ
+  RABBITMQ_ENABLED: "false"
+  RABBITMQ_PREFETCH_COUNT: "20"
+  RABBITMQ_BUILD_QUEUE: "agentcore.build"
+  RABBITMQ_RUN_QUEUE: "agentcore.run"
+  RABBITMQ_SCHEDULE_QUEUE: "agentcore.schedule"
+  RABBITMQ_TRIGGER_QUEUE: "agentcore.trigger"
+  RABBITMQ_ORCHESTRATOR_QUEUE: "agentcore.orchestrator"
+
+  #ADO
+  GIT_PROVIDER: "ado" # for git = github
+  MANIFEST_FILE_PATH: "Manifest-UAT/agents.yaml" # Chnage in case of folder change
+  GIT_MANIFEST_FILE: "Manifest-UAT/agents/agents.yaml" # Chnage in case of folder change
+  AGENTCORE_KEY_VAULT_GITHUB_TOKEN_SECRET_NAME: "agenthelix-github-token" 
+  AGENTCORE_KEY_VAULT_ADO_TOKEN_SECRET_NAME: "agenthelix-ado-token"
+  GITHUB_REPO_URL: ""
+  ADO_REPO_URL: "https://dev.azure.com/mtcaiml/Application_Agentic_Foundational_PWC/_git/Application_Agentic_Foundational_PWC"
+  GIT_BRANCH: "master"
+  
+
+  # Services: Graph RAG, Guardrails, MCP, Model, Pinecone
+  GRAPH_RAG_SERVICE_HOST: "0.0.0.0"
+  GRAPH_RAG_SERVICE_PORT: "8005"
+  GRAPH_RAG_SERVICE_KEY_VAULT_URL: "https://amc-kv-d-2knrl5.vault.azure.net/"
+  GRAPH_RAG_SERVICE_KEY_VAULT_SECRET_PREFIX: "agenthelix-graph-rag"
+  GRAPH_RAG_SERVICE_KEY_VAULT_API_KEY_SECRET_NAME: "agenthelix-graph-rag-service-api-key"
+  GRAPH_RAG_SERVICE_KEY_VAULT_NEO4J_PASSWORD_SECRET_NAME: "agenthelix-rag-neo4j-password"
+  GRAPH_RAG_SERVICE_KEY_VAULT_DATABASE_URL_SECRET_NAME: "agenthelix-app-connection-string-async"
+  GRAPH_RAG_SERVICE_NEO4J_URI: "neo4j+ssc://802abf0b.databases.neo4j.io"
+  GRAPH_RAG_SERVICE_NEO4J_USERNAME: "neo4j"
+  GRAPH_RAG_SERVICE_NEO4J_DATABASE: "neo4j"
+ 
+  GUARDRAILS_SERVICE_HOST: "0.0.0.0"
+  GUARDRAILS_SERVICE_PORT: "8003"
+  GUARDRAILS_SERVICE_LOG_LEVEL: "info"
+  GUARDRAILS_SERVICE_CORS_ORIGINS: "*"
+  GUARDRAILS_SERVICE_ENCRYPTION_KEY: "your-secret-key-here4"
+  GUARDRAILS_SERVICE_KEY_VAULT_URL: "https://amc-kv-d-2knrl5.vault.azure.net/"
+  GUARDRAILS_SERVICE_KEY_VAULT_SECRET_PREFIX: "agenthelix-guardrails"
+  GUARDRAILS_SERVICE_KEY_VAULT_API_KEY_SECRET_NAME: "agenthelix-guardrails-service-api-key"
+  GUARDRAILS_SERVICE_KEY_VAULT_DATABASE_URL_SECRET_NAME: "agenthelix-app-connection-string-async"
+
+  MCP_SERVICE_HOST: "0.0.0.0"
+  MCP_SERVICE_PORT: "8002"
+  MCP_SERVICE_LOG_LEVEL: "info"
+  MCP_SERVICE_CORS_ORIGINS: "*"
+  MCP_SERVICE_SERVER_TIMEOUT: "20"
+  MCP_SERVICE_MAX_SESSIONS_PER_SERVER: "10"
+  MCP_SERVICE_SESSION_IDLE_TIMEOUT: "400"
+  MCP_SERVICE_SESSION_CLEANUP_INTERVAL: "120"
+  MCP_SERVICE_ENCRYPTION_KEY: "your-secret-key-here"
+  MCP_SERVICE_KEY_VAULT_URL: "https://amc-kv-d-2knrl5.vault.azure.net/"
+  MCP_SERVICE_KEY_VAULT_SECRET_PREFIX: "agenthelix-mcp"
+  MCP_SERVICE_KEY_VAULT_API_KEY_SECRET_NAME: "agenthelix-mcp-service-api-key"
+  MCP_SERVICE_KEY_VAULT_DATABASE_URL_SECRET_NAME: "agenthelix-app-connection-string-async"
+
+  MODEL_SERVICE_HOST: "0.0.0.0"
+  MODEL_SERVICE_PORT: "8001"
+  MODEL_SERVICE_LOG_LEVEL: "info"
+  MODEL_SERVICE_CORS_ORIGINS: "*"
+  MODEL_SERVICE_DEFAULT_TIMEOUT: "300"
+  MODEL_SERVICE_MAX_RETRIES: "1"
+  MODEL_SERVICE_ENCRYPTION_KEY: "your-secret-key-here"
+  MODEL_SERVICE_KEY_VAULT_URL: "https://amc-kv-d-2knrl5.vault.azure.net/"
+  MODEL_SERVICE_KEY_VAULT_SECRET_PREFIX: "agenthelix-model"
+  MODEL_SERVICE_KEY_VAULT_API_KEY_SECRET_NAME: "agenthelix-model-service-api-key"
+  MODEL_SERVICE_KEY_VAULT_DATABASE_URL_SECRET_NAME: "agenthelix-app-connection-string-async"
+
+  PINECONE_SERVICE_HOST: "0.0.0.0"
+  PINECONE_SERVICE_PORT: "8004"
+  PINECONE_SERVICE_KEY_VAULT_URL: "https://amc-kv-d-2knrl5.vault.azure.net/"
+  PINECONE_SERVICE_KEY_VAULT_SECRET_PREFIX: "agenthelix-pinecone"
+  PINECONE_SERVICE_KEY_VAULT_API_KEY_SECRET_NAME: "agenthelix-pinecone-service-api-key"
+  PINECONE_SERVICE_KEY_VAULT_PINECONE_API_KEY_SECRET_NAME: "agenthelix-rag-pinecone-api-key"
+  PINECONE_SERVICE_KEY_VAULT_DATABASE_URL_SECRET_NAME: "agenthelix-app-connection-string-async"
+  PINECONE_SERVICE_DEFAULT_CLOUD: "aws"
+  PINECONE_SERVICE_DEFAULT_REGION: "us-east-1"
+
+  # Region Gateway
+  REGION_CODE: "IN"
+  REGION_GATEWAY_HOST: "0.0.0.0"
+  REGION_GATEWAY_PORT: "8006"
+  REGION_GATEWAY_LOG_LEVEL: "info"
+  REGION_GATEWAY_CORS_ORIGINS: "*"
+  REGION_GATEWAY_KEY_VAULT_URL: "https://amc-kv-d-2knrl5.vault.azure.net/"
+  REGION_GATEWAY_KEY_VAULT_REGIONS_SECRET: "agenthelix-region-registry"
+  REGION_GATEWAY_PROXY_TIMEOUT: "10"
+  REGION_GATEWAY_HEALTH_CHECK_TIMEOUT: "5"
+
+  
+  # Observability: Logging & Metrics                                                                                                                       
+  AGENTCORE_LOG_ENV: "container"                                                                                   
+  AGENTCORE_LOG_FILE_SINK_ENABLED: "false"                                                                         
+  AGENTCORE_METRICS_ENABLED: "true"                                                                                
+  OTEL_SERVICE_NAME: "agentcore"                                                                                   
+  PROMETHEUS_URL: "https://prometheus-mac-dev-byhnf7h2effgg4ah.centralindia.prometheus.monitor.azure.com"
+  GRAFANA_URL: "https://grafana-mac-dev-cbdfauhag7hmeub7.cin.grafana.azure.com"                                                                            
+  AZURE_PROMETHEUS_RESOURCE_ID: "/subscriptions/54c2ac85-e30b-4d1a-9695-d11d97a8dd92/resourceGroups/MTC-GENAI-DEV-SHRD-MONITORING-AIML-RG/providers/Microsoft.Monitor/accounts/Prometheus-mac-dev"                                                             
+  OTEL_FASTAPI_EXCLUDED_URLS: "/health,/health_check,/metrics,/ready,/logs.*,/v1/.*,/api/.*"
+  OTEL_HTTPX_INSTRUMENTATION_ENABLED: "false"
+  
+  # Team Bot
+  TEAMS_BOT_APP_ID: "6c8b172a-2e73-4218-a57d-628cef702b6f"
+  TEAMS_BOT_TENANT_ID: "7a746742-7931-4f5d-8af3-d2bf6fbb3a15"                                                                    
+  TEAMS_GRAPH_CLIENT_ID: "6c8b172a-2e73-4218-a57d-628cef702b6f"
+  TEAMS_GRAPH_REDIRECT_URI: "https://agenthelix.98.70.239.18.nip.io/api/teams/oauth/callback"                                               
+  TEAMS_BOT_ENDPOINT_BASE: "https://agenthelix.98.70.239.18.nip.io"
+  AGENTCORE_KEY_VAULT_TEAMS_BOT_APP_SECRET_SECRET_NAME: "agenthelix-teams-bot-app-secret"                        
+  AGENTCORE_KEY_VAULT_TEAMS_GRAPH_CLIENT_SECRET_SECRET_NAME: "agenthelix-teams-graph-client-secret"
+
+  # Semantic Search settings
+  SEMANTIC_SEARCH_ENABLED: "true"
+  SEMANTIC_SEARCH_PINECONE_INDEX: "semantic-searchbar"
+  SEMANTIC_SEARCH_EMBEDDING_DIMENSIONS: "1536"
+  SEMANTIC_SEARCH_MIN_SCORE: "0.35"                                                                                              
+  SEMANTIC_SEARCH_USE_RERANKING: "false"
+  HITL_RESUME_VIA_RUN_API: "true"
+---
+{{- end }}

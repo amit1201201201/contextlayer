@@ -1,0 +1,150 @@
+/**
+ * Helix's dark theme — the ALTERNATIVE only.
+ *
+ * The light values are defined in `pwc.css`, the file every entry point
+ * loads. That split is not tidiness: when the defaults lived here, the shell
+ * (a separate entry that does not import this file) resolved every
+ * `ink`/`paper` class to an undefined variable and lost its colours. This
+ * file is imported only by Helix, so anything defined ONLY here does not
+ * exist for anybody else.
+ *
+ * THREE STATES, NOT TWO. "System" is the default and stamps nothing, so the
+ * media query decides. An explicit choice stamps `data-theme`, which must beat
+ * the media query in BOTH directions — hence `:not([data-theme="light"])` on
+ * the media block. Without it, choosing Light on a dark laptop leaves you dark.
+ *
+ * THE INK RAMP INVERTS. `ink-900` means "the strongest text", not "the darkest
+ * colour": screens read `text-ink-900` for headings and `text-ink-400` for
+ * muted captions. On a dark ground 900 must become the LIGHTEST value.
+ * Darkening each value where it stands prints every heading in near-black on a
+ * near-black page.
+ *
+ * WHAT NEVER CHANGES: the brand ramp. PwC orange is the brand, not a
+ * functional colour. Status colours keep their HUE for the same reason — red
+ * means danger in both themes — and move only in lightness so they stay
+ * legible on a dark ground, where the AA-on-white variants fall to ~2.4:1 and
+ * read as mud.
+ */
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ink-900: 237 239 242;
+    --ink-800: 219 222 227;
+    --ink-700: 194 199 207;
+    --ink-600: 163 170 180;
+    --ink-500: 133 141 152;
+    --ink-400: 111 119 130;
+    --ink-300: 78 85 95;
+    --ink-200: 52 58 66;
+
+    --page: 21 23 28;
+
+  /* The plates, dark. `--grad-ember` stays WARM rather than turning grey:
+     it is the Copilot's own plate and the warmth is what marks it as the
+     brand's surface rather than a neutral panel. */
+  --grad-steel: linear-gradient(160deg, #24272c 0%, #1e2127 46%, #191c21 100%);
+  --grad-steel-r: linear-gradient(90deg, #24272c 0%, #1c1f24 100%);
+  --grad-ember: linear-gradient(135deg, #3a2417 0%, #2c1a11 55%, #241610 100%);
+  --grad-cover: linear-gradient(118deg, #2a1b12 0%, #221a15 38%, #15171c 78%);
+
+    /* The plates, dark. `--grad-ember` stays WARM rather than turning grey:
+       it is the Copilot's own plate and the warmth is what marks it as the
+       brand's surface rather than a neutral panel. */
+    --grad-steel: linear-gradient(160deg, #24272c 0%, #1e2127 46%, #191c21 100%);
+    --grad-steel-r: linear-gradient(90deg, #24272c 0%, #1c1f24 100%);
+    --grad-ember: linear-gradient(135deg, #3a2417 0%, #2c1a11 55%, #241610 100%);
+    --grad-cover: linear-gradient(118deg, #2a1b12 0%, #221a15 38%, #15171c 78%);
+    --paper: 30 33 39;
+    --paper-50: 36 39 46;
+    --paper-100: 43 47 55;
+    --paper-200: 54 59 68;
+
+    /* Same hue, lifted off the dark ground. Contrast on --page (#15171c):
+       ok 6.4:1, warn 7.9:1, danger 6.0:1, info 6.7:1 — all clear AA. */
+    --status-ok: 63 179 159;
+    --status-warn: 232 148 43;
+    --status-danger: 240 104 90;
+    --status-info: 154 164 178;
+
+    /* The pale PwC surfaces become deep ones. They are BACKGROUNDS that
+       carry themed text; left pale, near-white ink lands on near-white
+       peach and disappears. `--pwc-ink` is a TEXT colour and inverts with
+       the ink ramp for the same reason. */
+    --pwc-ink: 237 239 242;
+    --pwc-mist: 38 42 49;
+    --pwc-sand: 44 41 38;
+    --pwc-peach: 74 46 28;
+    --pwc-peach-deep: 92 56 32;
+    --pwc-charcoal: 226 228 232;
+
+  /* Lifted to 6.2:1 on the dark page. Same hue -- this is brand-400
+     from the ramp already in the config, not a colour invented for
+     dark mode, and the brand FILLS are untouched. */
+  --brand-text: 244 123 60;
+  --brand-surface: 58 30 16;
+  --brand-surface-2: 74 38 20;
+
+    /* Lifted to 6.2:1 on the dark page. Same hue -- this is brand-400
+       from the ramp already in the config, not a colour invented for
+       dark mode, and the brand FILLS are untouched. */
+    --brand-text: 244 123 60;
+    --brand-surface: 58 30 16;
+    --brand-surface-2: 74 38 20;
+
+    --hair-structural: rgba(237, 239, 242, 0.08);
+    --hair-panel: rgba(237, 239, 242, 0.1);
+    --hair-interactive: rgba(237, 239, 242, 0.16);
+
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --ink-900: 237 239 242;
+  --ink-800: 219 222 227;
+  --ink-700: 194 199 207;
+  --ink-600: 163 170 180;
+  --ink-500: 133 141 152;
+  --ink-400: 111 119 130;
+  --ink-300: 78 85 95;
+  --ink-200: 52 58 66;
+
+  --page: 21 23 28;
+  --paper: 30 33 39;
+  --paper-50: 36 39 46;
+  --paper-100: 43 47 55;
+  --paper-200: 54 59 68;
+
+  --status-ok: 63 179 159;
+  --status-warn: 232 148 43;
+  --status-danger: 240 104 90;
+  --status-info: 154 164 178;
+
+  --pwc-ink: 237 239 242;
+  --pwc-mist: 38 42 49;
+  --pwc-sand: 44 41 38;
+  --pwc-peach: 74 46 28;
+  --pwc-peach-deep: 92 56 32;
+  --pwc-charcoal: 226 228 232;
+
+  /* Lifted to 6.2:1 on the dark page. Same hue -- brand-400 from the ramp
+     already in the config, not a colour invented for dark mode, and every
+     orange FILL is untouched. */
+  --brand-text: 244 123 60;
+  --brand-surface: 58 30 16;
+  --brand-surface-2: 74 38 20;
+
+  /* Hairlines are drawn in INK, so on a dark ground they must be drawn in
+     light ink. Left as dark rgba they vanish and every panel edge, table
+     rule and card border disappears — the layout stops being legible even
+     though the text is fine. */
+  --hair-structural: rgba(237, 239, 242, 0.08);
+  --hair-panel: rgba(237, 239, 242, 0.1);
+  --hair-interactive: rgba(237, 239, 242, 0.16);
+
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}

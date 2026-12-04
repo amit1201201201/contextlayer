@@ -1,0 +1,114 @@
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: agent-gateway
+  namespace: agentcore-platform
+  annotations: 
+    service.beta.kubernetes.io/azure-load-balancer-internal: "false"
+spec:
+  gatewayClassName: nginx
+  listeners:
+  - name: http
+    port: 80
+    protocol: HTTP
+    allowedRoutes:
+      namespaces:
+        from: All
+  - name: https
+    port: 443
+    protocol: HTTPS
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - name: my-tls-secret
+    allowedRoutes:
+      namespaces:
+        from: All
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: http-agent
+  namespace: agentcore-platform
+spec:
+  parentRefs:
+  - name: agent-gateway
+    namespace: agentcore-platform
+  - name: agent-gateway-pvt
+
+  hostnames:
+  - "agenthelix.98.70.239.18.nip.io"
+  - "agenthelix.app.io"
+  - "agenthelix.4.224.239.69.nip.io"
+  rules:
+  # Specific paths FIRST
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /api
+    backendRefs:
+    - name: backend
+      port: 7860
+      kind: Service 
+
+  - matches:
+    - path:
+        type: Exact
+        value: /health
+    backendRefs:
+    - name: backend
+      port: 7860
+      kind: Service
+
+  - matches:
+    - path:
+        type: Exact
+        value: /health_check
+    backendRefs:
+    - name: backend
+      port: 7860
+      kind: Service
+
+  # Catch-all LAST
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    backendRefs:
+    - name: frontend
+      port: 80
+      kind: Service 
+
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: http-agent-lang
+  namespace: agentcore-platform
+spec:
+  parentRefs:
+  - name: agent-gateway
+  - name: agent-gateway-pvt
+  
+  hostnames:
+  - "lang.98.70.239.18.nip.io"
+  - "lang.agenthelix.app.io"
+  - "lang.4.224.239.69.nip.io"
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    backendRefs:
+    - name: langfuse-web
+      port: 3000
+      kind: Service
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /api
+    backendRefs:
+    - name: langfuse-web
+      port: 3000
+      kind: Service 

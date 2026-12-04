@@ -1,0 +1,339 @@
+{
+  "meta": {
+    "key": "healthcare_patient360",
+    "title": "Healthcare \u00b7 Patient 360",
+    "domain": "Healthcare",
+    "version": "1.0.0",
+    "provenance": "builtin",
+    "description": "The core clinical ontology: the patient, the people who treat them, the episodes of care, what was found, what it cost, and who paid. Fourteen concepts and eleven typed relationships, grounded in Schema.org Health and HL7 FHIR R4.",
+    "source_urls": [
+      "https://hl7.org/fhir/R4/resourcelist.html"
+    ]
+  },
+  "items": [
+    {
+      "item_kind": "concept",
+      "ordinal": 0,
+      "node_type": "Entity",
+      "path": "clinical/entities/patient",
+      "title": "Patient",
+      "description": "A person receiving or registered to receive healthcare services.",
+      "body_md": "A patient is a **person**, not a record. One human being may appear in the hospital system, the CRM and an insurer's file under three different identifiers, and they remain one patient.\n\nA patient exists from registration onward, whether or not they have ever been treated. Someone registered for a health check who never attended is still a patient; they simply have no encounters.\n\n**Not to be confused with:** a *policy holder*, who may be a parent or an employer, and is frequently a different person.",
+      "frontmatter": {
+        "source": "schema.org/Patient \u00b7 FHIR R4 Patient",
+        "pack": "healthcare_patient360"
+      },
+      "notes": "schema.org/Patient \u00b7 FHIR R4 Patient"
+    },
+    {
+      "item_kind": "concept",
+      "ordinal": 1,
+      "node_type": "Entity",
+      "path": "clinical/entities/practitioner",
+      "title": "Practitioner",
+      "description": "A clinician licensed to deliver care \u2014 a doctor, nurse or therapist.",
+      "body_md": "Identified by a registration number issued by a medical council, which is the identifier that survives a change of employer.\n\nA practitioner is distinct from the **role** they hold at a facility: the same person may be a consultant at one hospital and a visiting surgeon at another, and their registration is the same in both.",
+      "frontmatter": {
+        "source": "schema.org/Physician \u00b7 FHIR R4 Practitioner",
+        "pack": "healthcare_patient360"
+      },
+      "notes": "schema.org/Physician \u00b7 FHIR R4 Practitioner"
+    },
+    {
+      "item_kind": "concept",
+      "ordinal": 2,
+      "node_type": "Entity",
+      "path": "clinical/entities/hospital",
+      "title": "Hospital",
+      "description": "A facility where care is delivered.",
+      "body_md": "A physical site. A hospital chain is many hospitals, not one.",
+      "frontmatter": {
+        "source": "schema.org/Hospital \u00b7 FHIR R4 Organization",
+        "pack": "healthcare_patient360"
+      },
+      "notes": "schema.org/Hospital \u00b7 FHIR R4 Organization"
+    },
+    {
+      "item_kind": "concept",
+      "ordinal": 3,
+      "node_type": "Entity",
+      "path": "clinical/entities/department",
+      "title": "Department",
+      "description": "A clinical specialty unit within a hospital.",
+      "body_md": "Departments belong to a hospital, not to the chain: Cardiology at one site and Cardiology at another are two departments with separate staff, beds and waiting lists, and counting them as one hides both.",
+      "frontmatter": {
+        "source": "FHIR R4 Organization (type=dept)",
+        "pack": "healthcare_patient360"
+      },
+      "notes": "FHIR R4 Organization (type=dept)"
+    },
+    {
+      "item_kind": "concept",
+      "ordinal": 4,
+      "node_type": "Entity",
+      "path": "clinical/entities/encounter",
+      "title": "Encounter",
+      "description": "One episode of care: an out-patient visit, an admission, an emergency attendance.",
+      "body_md": "The unit that connects a patient to a practitioner, a place and a time. Nearly every clinical question resolves through an encounter.\n\n**An admission is an encounter, not a separate thing.** Modelling them separately means every question has to be asked twice and the answers reconciled by hand.",
+      "frontmatter": {
+        "source": "FHIR R4 Encounter",
+        "pack": "healthcare_patient360"
+      },
+      "notes": "FHIR R4 Encounter"
+    },
+    {
+      "item_kind": "concept",
+      "ordinal": 5,
+      "node_type": "Entity",
+      "path": "clinical/entities/diagnosis",
+      "title": "Diagnosis",
+      "description": "A clinical determination of a condition, recorded against an encounter.",
+      "body_md": "Carries a coded value \u2014 ICD-10 in most estates \u2014 and the clinician's own wording. Both are kept: the code is what aggregates, the wording is what a reader understands.\n\nA diagnosis is an **assertion made at a time**, not a permanent fact about the patient. Diagnoses are revised, and a superseded diagnosis is still part of the record.",
+      "frontmatter": {
+        "source": "FHIR R4 Condition",
+        "pack": "healthcare_patient360"
+      },
+      "notes": "FHIR R4 Condition"
+    },
+    {
+      "item_kind": "concept",
+      "ordinal": 6,
+      "node_type": "Entity",
+      "path": "clinical/entities/observation",
+      "title": "Observation",
+      "description": "A measured value: a lab result, a vital sign, an imaging finding.",
+      "body_md": "Always carries a unit and a reference range. A blood sugar of 248 means nothing without mg/dL, and 'abnormal' means nothing without the range the issuing laboratory used \u2014 which differs between laboratories.",
+      "frontmatter": {
+        "source": "FHIR R4 Observation",
+        "pack": "healthcare_patient360"
+      },
+      "notes": "FHIR R4 Observation"
+    },
+    {
+      "item_kind": "concept",
+      "ordinal": 7,
+      "node_type": "Entity",
+      "path": "clinical/entities/medication",
+      "title": "Medication",
+      "description": "A drug prescribed or administered during care.",
+      "body_md": "Distinguish the substance from the prescription: one medication, many prescriptions.",
+      "frontmatter": {
+        "source": "FHIR R4 Medication",
+        "pack": "healthcare_patient360"
+      },
+      "notes": "FHIR R4 Medication"
+    },
+    {
+      "item_kind": "concept",
+      "ordinal": 8,
+      "node_type": "Entity",
+      "path": "clinical/entities/insurance_policy",
+      "title": "Insurance Policy",
+      "description": "A contract of cover between an insurer and a policy holder.",
+      "body_md": "Identified by a policy number and bounded by dates. Carries the sum insured and the sub-limits that decide what is actually payable.\n\n**The policy holder is not necessarily the patient.** A policy covering a family names one holder and several insured persons, and the claim is adjudicated against the holder's terms.",
+      "frontmatter": {
+        "source": "FHIR R4 Coverage",
+        "pack": "healthcare_patient360"
+      },
+      "notes": "FHIR R4 Coverage"
+    },
+    {
+      "item_kind": "concept",
+      "ordinal": 9,
+      "node_type": "Entity",
+      "path": "clinical/entities/claim",
+      "title": "Claim",
+      "description": "A request to an insurer for payment in respect of treatment given.",
+      "body_md": "A claim has a lifecycle \u2014 raised, queried, settled, repudiated \u2014 and the amount claimed is rarely the amount settled. Both are recorded; using one for the other is the most common revenue-reporting error in a hospital.",
+      "frontmatter": {
+        "source": "FHIR R4 Claim \u00b7 ExplanationOfBenefit",
+        "pack": "healthcare_patient360"
+      },
+      "notes": "FHIR R4 Claim \u00b7 ExplanationOfBenefit"
+    },
+    {
+      "item_kind": "concept",
+      "ordinal": 10,
+      "node_type": "Metric",
+      "path": "clinical/metrics/length_of_stay",
+      "title": "Length of Stay",
+      "description": "The number of days between admission and discharge for one encounter.",
+      "body_md": "Counted in **nights**, not calendar days: an admission at 23:00 discharged at 07:00 the next morning is a length of stay of one, not two.\n\nDay-care procedures have a length of stay of zero and should be excluded from an average rather than counted as zeroes, which drags the mean down and makes a network look more efficient than it is.",
+      "frontmatter": {
+        "source": "Common clinical usage; definition varies by estate \u2014 confirm locally.",
+        "pack": "healthcare_patient360"
+      },
+      "notes": "Common clinical usage; definition varies by estate \u2014 confirm locally."
+    },
+    {
+      "item_kind": "concept",
+      "ordinal": 11,
+      "node_type": "Metric",
+      "path": "clinical/metrics/readmission",
+      "title": "Readmission",
+      "description": "An unplanned admission occurring within a defined window of a previous discharge.",
+      "body_md": "The window is a **policy choice**, most often 30 days. It must be stated, because a readmission rate quoted without its window is not comparable to any other.\n\nA *planned* readmission \u2014 a scheduled second-stage procedure \u2014 is not a readmission for quality reporting, and including it inflates the number with successful care.",
+      "frontmatter": {
+        "source": "Common quality-reporting usage; window is org-configurable.",
+        "pack": "healthcare_patient360"
+      },
+      "notes": "Common quality-reporting usage; window is org-configurable."
+    },
+    {
+      "item_kind": "concept",
+      "ordinal": 12,
+      "node_type": "Glossary Term",
+      "path": "clinical/glossary/mrn",
+      "title": "Medical Record Number",
+      "description": "The identifier printed on documents and spoken in wards to identify a patient.",
+      "body_md": "The MRN is what appears on a consent form, a discharge summary and a wristband. It is often **not** the primary key the clinical database joins on, and the two must not be conflated when reconciling a scanned document against a record.\n\nAn MRN is PHI on its own: it resolves to a patient in one lookup.",
+      "frontmatter": {
+        "source": "FHIR R4 Patient.identifier (type=MR)",
+        "pack": "healthcare_patient360"
+      },
+      "notes": "FHIR R4 Patient.identifier (type=MR)"
+    },
+    {
+      "item_kind": "concept",
+      "ordinal": 13,
+      "node_type": "Business Rule",
+      "path": "clinical/rules/room_rent_cap",
+      "title": "Room Rent Capping",
+      "description": "Where accommodation exceeds the insurer's per-day cap, associated charges are reduced proportionately.",
+      "body_md": "**The cap is per insurer and is not a platform constant.** The same treatment at the same hospital is reimbursed differently under two policies, and a meaning layer that stores one number has flattened a real difference into a wrong answer.\n\nThe proportionate reduction applies to the *associated* charges \u2014 the physician's fee, investigations \u2014 and not only to the room charge, which is the part patients are most often surprised by.\n\nThis concept is a placeholder for the rule as your insurers state it. Replace the body with the wording from your own contracts, and record the clause it comes from.",
+      "frontmatter": {
+        "source": "Insurer policy wording \u2014 tenant-specific, must be confirmed.",
+        "pack": "healthcare_patient360"
+      },
+      "notes": "Insurer policy wording \u2014 tenant-specific, must be confirmed."
+    },
+    {
+      "item_kind": "edge",
+      "ordinal": 14,
+      "edge_type": "part_of",
+      "from_path": "clinical/entities/department",
+      "to_path": "clinical/entities/hospital",
+      "notes": "A department belongs to one hospital."
+    },
+    {
+      "item_kind": "edge",
+      "ordinal": 15,
+      "edge_type": "part_of",
+      "from_path": "clinical/entities/encounter",
+      "to_path": "clinical/entities/patient",
+      "notes": "An encounter belongs to the patient it was for."
+    },
+    {
+      "item_kind": "edge",
+      "ordinal": 16,
+      "edge_type": "part_of",
+      "from_path": "clinical/entities/practitioner",
+      "to_path": "clinical/entities/department",
+      "notes": "A practitioner works within a department."
+    },
+    {
+      "item_kind": "edge",
+      "ordinal": 17,
+      "edge_type": "part_of",
+      "from_path": "clinical/entities/diagnosis",
+      "to_path": "clinical/entities/encounter",
+      "notes": "A diagnosis is recorded against the encounter at which it was made."
+    },
+    {
+      "item_kind": "edge",
+      "ordinal": 18,
+      "edge_type": "part_of",
+      "from_path": "clinical/entities/observation",
+      "to_path": "clinical/entities/encounter",
+      "notes": "An observation is taken during an encounter."
+    },
+    {
+      "item_kind": "edge",
+      "ordinal": 19,
+      "edge_type": "part_of",
+      "from_path": "clinical/entities/medication",
+      "to_path": "clinical/entities/encounter",
+      "notes": "A medication is prescribed within an encounter."
+    },
+    {
+      "item_kind": "edge",
+      "ordinal": 20,
+      "edge_type": "owned_by",
+      "from_path": "clinical/entities/insurance_policy",
+      "to_path": "clinical/entities/patient",
+      "notes": "A policy covers a patient \u2014 who may not be the policy holder."
+    },
+    {
+      "item_kind": "edge",
+      "ordinal": 21,
+      "edge_type": "derived_from",
+      "from_path": "clinical/entities/claim",
+      "to_path": "clinical/entities/encounter",
+      "notes": "A claim arises from the treatment given at an encounter."
+    },
+    {
+      "item_kind": "edge",
+      "ordinal": 22,
+      "edge_type": "derived_from",
+      "from_path": "clinical/entities/claim",
+      "to_path": "clinical/entities/insurance_policy",
+      "notes": "A claim is adjudicated against the policy's terms."
+    },
+    {
+      "item_kind": "edge",
+      "ordinal": 23,
+      "edge_type": "measures",
+      "from_path": "clinical/metrics/length_of_stay",
+      "to_path": "clinical/entities/encounter",
+      "notes": "Length of stay is a property of an encounter, not of a patient."
+    },
+    {
+      "item_kind": "edge",
+      "ordinal": 24,
+      "edge_type": "governs",
+      "from_path": "clinical/rules/room_rent_cap",
+      "to_path": "clinical/entities/claim",
+      "notes": "The cap governs what a claim can settle at."
+    },
+    {
+      "item_kind": "edge",
+      "ordinal": 25,
+      "edge_type": "maps_via",
+      "from_path": "clinical/glossary/mrn",
+      "to_path": "clinical/entities/patient",
+      "notes": "An MRN identifies a patient \u2014 and on its own is PHI."
+    },
+    {
+      "item_kind": "edge",
+      "ordinal": 26,
+      "edge_type": "measures",
+      "from_path": "clinical/metrics/readmission",
+      "to_path": "clinical/entities/encounter",
+      "notes": "Readmission is measured over encounters, within a stated window."
+    },
+    {
+      "item_kind": "edge",
+      "ordinal": 27,
+      "edge_type": "consumed_by",
+      "from_path": "clinical/entities/medication",
+      "to_path": "clinical/entities/patient",
+      "notes": "A medication is prescribed to a patient, via an encounter."
+    },
+    {
+      "item_kind": "edge",
+      "ordinal": 28,
+      "edge_type": "part_of",
+      "from_path": "clinical/entities/encounter",
+      "to_path": "clinical/entities/department",
+      "notes": "An encounter takes place within a department."
+    },
+    {
+      "item_kind": "edge",
+      "ordinal": 29,
+      "edge_type": "owned_by",
+      "from_path": "clinical/entities/encounter",
+      "to_path": "clinical/entities/practitioner",
+      "notes": "A practitioner attends an encounter."
+    }
+  ]
+}

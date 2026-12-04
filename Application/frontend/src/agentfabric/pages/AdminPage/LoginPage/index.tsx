@@ -1,0 +1,89 @@
+﻿import { useContext, useState } from "react";
+import PwcLogo from "@/assets/pwc-logo.svg?react";
+import { useLoginUser } from "@/controllers/API/queries/auth";
+import { Button } from "../../../components/ui/button";
+import { Input } from "../../../components/ui/input";
+import { SIGNIN_ERROR_ALERT } from "../../../constants/alerts_constants";
+import { CONTROL_LOGIN_STATE } from "../../../constants/constants";
+import { AuthContext } from "../../../contexts/authContext";
+import useAlertStore from "../../../stores/alertStore";
+import type { LoginType } from "../../../types/api";
+import { useTranslation } from 'react-i18next';
+
+import type {
+  inputHandlerEventType,
+  loginInputStateType,
+} from "../../../types/components";
+
+export default function LoginAdminPage() {
+  const [inputState, setInputState] =
+    useState<loginInputStateType>(CONTROL_LOGIN_STATE);
+  const { login } = useContext(AuthContext);
+  const { t } = useTranslation();
+  const { password, username } = inputState;
+  const setErrorData = useAlertStore((state) => state.setErrorData);
+  function handleInput({
+    target: { name, value },
+  }: inputHandlerEventType): void {
+    setInputState((prev) => ({ ...prev, [name]: value }));
+  }
+
+  const { mutate } = useLoginUser();
+
+  function signIn() {
+    const user: LoginType = {
+      username: username,
+      password: password,
+    };
+
+    mutate(user, {
+      onSuccess: (res) => {
+        // `res.refresh_token` was passed here as the THIRD argument, which is
+        // `userPermissions: string[]` -- so a string landed in a string[] and
+        // the optional refreshToken was never set at all. Both are gone with
+        // F14; permissions are an empty list until this screen has a real one,
+        // which is what it effectively had.
+        login("login", []);
+      },
+      onError: (error) => {
+        setErrorData({
+          title: SIGNIN_ERROR_ALERT,
+          list: [error["response"]["data"]["detail"]],
+        });
+      },
+    });
+  }
+
+  return (
+    <div className="flex h-full w-full flex-col items-center justify-center bg-muted">
+      <div className="flex w-72 flex-col items-center justify-center gap-2">
+        <PwcLogo title="PwC Logo" className="h-10 w-10 scale-[1.5]" />
+        <span className="mb-6 text-2xl font-semibold text-primary">Admin</span>
+        <Input
+          onChange={({ target: { value } }) => {
+            handleInput({ target: { name: "username", value } });
+          }}
+          className="bg-background"
+          placeholder={t("Username")}
+        />
+        <Input
+          type="password"
+          onChange={({ target: { value } }) => {
+            handleInput({ target: { name: "password", value } });
+          }}
+          className="bg-background"
+          placeholder={t("Password")}
+        />
+        <Button
+          onClick={() => {
+            signIn();
+          }}
+          variant="default"
+          className="w-full"
+        >
+          {t("Login")}
+        </Button>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,101 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lang-config
+  namespace: agentcore-platform
+data:
+    LANGFUSE_KEY_VAULT_URL: "https://amc-kv-d-2knrl5.vault.azure.net/"
+    DIRECT_URL: "agenthelix-langfuse-db-url"
+    DATABASE_URL: "agenthelix-langfuse-db-url"
+    # Clickhouse
+    CLICKHOUSE_MIGRATION_URL: "clickhouse://ef8q0zbiyp.germanywestcentral.azure.clickhouse.cloud:9440"
+    CLICKHOUSE_URL: "https://ef8q0zbiyp.germanywestcentral.azure.clickhouse.cloud:8443"
+    CLICKHOUSE_USER: "default"
+    CLICKHOUSE_PASSWORD: "agenthelix-langfuse-clickhouse-password"
+    CLICKHOUSE_CLUSTER_ENABLED: "false"
+    CLICKHOUSE_MIGRATION_SSL: "true"
+    # Next Auth
+    NEXTAUTH_URL: "https://lang.98.70.239.18.nip.io"
+    NEXTAUTH_SECRET: "agenthelix-langfuse-nextauthsecret"
+    # Langfuse experimental features
+    LANGFUSE_ENABLE_EXPERIMENTAL_FEATURES: "false"
+    # Salt for API key hashing
+    SALT: "agenthelix-langfuse-salt"
+    # Email
+    EMAIL_FROM_ADDRESS: ""  # Defines the email address to use as the from address.
+    SMTP_CONNECTION_URL: ""  # Defines the connection url for smtp server.
+    CLOUD_CRM_EMAIL: ""  # Optional BCC address for usage threshold emails (e.g., for CRM integration like HubSpot)
+    # Disable username/password login — force Azure AD SSO only
+    AUTH_DISABLE_USERNAME_PASSWORD: "true"
+    # Auth example for Azure/Entra-only sign-in:
+    AUTH_AZURE_AD_CLIENT_ID: "25500f64-a313-4475-8d02-fa021d741217"
+    AUTH_AZURE_AD_CLIENT_SECRET: "agenthelix-azure-ad-client-secret"
+    AUTH_AZURE_AD_TENANT_ID: "c4903a80-1a95-4250-a3b7-6771b876534a"
+    AUTH_AZURE_AD_CHECKS: "pkce,state"
+
+    # S3 Batch Exports
+    LANGFUSE_USE_AZURE_BLOB: "true"
+    LANGFUSE_S3_BATCH_EXPORT_ENABLED: "true"
+    LANGFUSE_S3_BATCH_EXPORT_BUCKET: "langfuse"
+    LANGFUSE_S3_BATCH_EXPORT_ACCESS_KEY_ID: ""
+    LANGFUSE_S3_BATCH_EXPORT_SECRET_ACCESS_KEY: ""
+    LANGFUSE_S3_BATCH_EXPORT_REGION: "centralindia"
+    LANGFUSE_S3_BATCH_EXPORT_ENDPOINT: "https://amcstord2knrl5.blob.core.windows.net/"
+
+    # Necessary for minio compatibility
+    LANGFUSE_S3_BATCH_EXPORT_FORCE_PATH_STYLE: "true"
+    LANGFUSE_S3_BATCH_EXPORT_PREFIX: exports/
+
+    # S3 Media Upload LOCAL
+    LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: "langfuse"
+    LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: ""
+    LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: ""
+    LANGFUSE_S3_MEDIA_UPLOAD_REGION: "centralindia"
+    LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: "https://amcstord2knrl5.blob.core.windows.net/"
+    LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: "true"
+    LANGFUSE_S3_MEDIA_UPLOAD_PREFIX: media/
+
+    # S3 Event Bucket Upload
+    ## Set to true to test uploading all events to S3
+    LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+    LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: ""
+    LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: ""
+    LANGFUSE_S3_EVENT_UPLOAD_REGION: "centralindia"
+    LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: "https://amcstord2knrl5.blob.core.windows.net/"
+    LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: "true"
+    LANGFUSE_S3_EVENT_UPLOAD_PREFIX: events/
+
+    # Redis
+    REDIS_CLUSTER_ENABLED: "true"
+    REDIS_HOST: "amc-redis-d-2knrl5.centralindia.redis.azure.net"
+    REDIS_PORT: "10000"
+    REDIS_CLUSTER_NODES: "amc-redis-d-2knrl5.centralindia.redis.azure.net:10000"
+    REDIS_CLUSTER_SLOTS_REFRESH_TIMEOUT: "10000"
+    # Entra/managed-identity auth, matching the Python backend's own Redis
+    # client (redis_client.py, REDIS_ENTRA_OBJECT_ID). Switched back from the
+    # static-password fallback: that path's Key Vault secret
+    # (agenthelix-redis-password-local) is empty/missing, so ioredis was
+    # authenticating with no password at all -- "Failed to refresh slots
+    # cache" on every connection. redis.ts already has a proper proactive
+    # token-refresh loop (5-min buffer before expiry, live re-AUTH on every
+    # node) that the old "Node client ka refresh atak jaata tha" comment
+    # predates -- this was never re-enabled after that was fixed in code.
+    # REDIS_USERNAME must be the Entra OBJECT ID (not client ID) -- same
+    # object id as REDIS_ENTRA_OBJECT_ID in backend-ConfigMap.yaml, since
+    # langfuse-web/worker federate to the same "helix" identity via sa-backend.
+    REDIS_USERNAME: "bc880f2e-bc57-4bff-b459-d6af5c39e900"
+    REDIS_USE_DEFAULT_AZURE_CREDENTIAL: "true"
+    REDIS_TLS_ENABLED: "true"
+
+
+    ENCRYPTION_KEY: "agenthelix-langfuse-encryption-key"
+    # speeds up local development by not executing init scripts on server startup
+    NEXT_PUBLIC_LANGFUSE_RUN_NEXT_INIT: "false"
+    # Events table migration
+    LANGFUSE_ENABLE_EVENTS_TABLE_OBSERVATIONS: "false"
+    LANGFUSE_ENABLE_EVENTS_TABLE_FLAGS: "false"
+    LANGFUSE_ENABLE_EVENTS_TABLE_V2_APIS: "false"
+    LANGFUSE_EXPERIMENT_INSERT_INTO_EVENTS_TABLE: "false"
+
+    NODE_ENV: "production"
+

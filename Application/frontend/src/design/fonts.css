@@ -1,0 +1,109 @@
+/* PwC brand typography — the real faces, self-hosted.
+ *
+ * WHY THIS FILE EXISTS. Before it, the platform asked for "Helvetica Neue LT
+ * Pro" and shipped no font file, so every screen silently fell back to Inter
+ * (or Arial). Inter is a fine typeface and the wrong one: it is not PwC's, and
+ * the difference is visible in every heading on every page. The serif was worse
+ * — there was no serif at all, so the editorial voice PwC leads with simply did
+ * not exist in the product.
+ *
+ * THE TWO FACES, AND WHAT EACH ONE IS FOR:
+ *
+ *   PwC ITC Charter      the editorial serif. Headlines, display numbers,
+ *                        section openers. This is the face that makes a PwC
+ *                        page read as PwC at a glance — the "Value in motion"
+ *                        headline is set in it. Use it BIG and sparingly;
+ *                        Charter at 14px in a table is just a hard-to-read
+ *                        table.
+ *   PwC Helvetica Neue   everything else. UI, body, labels, data. Three
+ *                        weights: 300 Light for large quiet text, 400 for body,
+ *                        700 for emphasis.
+ *
+ * The files are the ones pwc.com itself serves, copied out of the reference
+ * capture and renamed from their CDN hashes to something a human can read.
+ * woff2 first (every browser this product supports takes it), woff second so a
+ * locked-down corporate browser still gets the brand rather than a fallback.
+ *
+ * `font-display: swap` on purpose: Charter is 230KB, and a blocking load would
+ * hold the first paint of every page behind it. Text appears immediately in the
+ * fallback and reflows once — the alternative is a blank screen, which is worse.
+ *
+ * NOTE ON LICENSING: these are licensed PwC brand fonts, served from our own
+ * origin for our own product. They must not be re-exported or hot-linked from
+ * anywhere else.
+ */
+
+/* ------------------------------------------------------- the tokens ------
+ *
+ * These live HERE, beside the faces, because they were previously declared in
+ * `src/agentfabric/style/index.css` — a file only AgentFabric imports. The
+ * Tailwind theme resolves `fontFamily.sans` to `var(--font-sans), …`, so on the
+ * shell and on Helix that variable was UNDEFINED, which makes the whole
+ * font-family declaration invalid at computed-value time. The browser then
+ * falls all the way back to its default serif, and both products rendered in
+ * TIMES NEW ROMAN. Defining them in the one stylesheet every app imports is
+ * what makes the typography actually reach all three.
+ *
+ * AgentFabric re-declares the same names later; identical values, so whichever
+ * wins the cascade gives the same result.
+ */
+:root {
+  --font-sans: 'PwC Helvetica Neue', 'Helvetica Neue LT Pro', 'Helvetica Neue',
+    Arial, system-ui, sans-serif;
+  --font-serif: 'PwC ITC Charter', 'ITC Charter Com', Charter, Georgia, Cambria,
+    serif;
+  --font-display: 'PwC Helvetica Neue', 'Helvetica Neue LT Pro',
+    'Helvetica Neue', Arial, system-ui, sans-serif;
+  --font-chivo: 'PwC Helvetica Neue', 'Helvetica Neue LT Pro', 'Helvetica Neue',
+    Arial, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, 'Cascadia Mono',
+    Consolas, Menlo, monospace;
+}
+
+/* ---------------------------------------------------------------- serif -- */
+@font-face {
+  font-family: 'PwC ITC Charter';
+  src:
+    url('./fonts/pwc-itc-charter-400.woff2') format('woff2'),
+    url('./fonts/pwc-itc-charter-400.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ----------------------------------------------------------------- sans -- */
+@font-face {
+  font-family: 'PwC Helvetica Neue';
+  src:
+    url('./fonts/pwc-helvetica-neue-300.woff2') format('woff2'),
+    url('./fonts/pwc-helvetica-neue-300.woff') format('woff');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'PwC Helvetica Neue';
+  src:
+    url('./fonts/pwc-helvetica-neue-400.woff2') format('woff2'),
+    url('./fonts/pwc-helvetica-neue-400.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 500 and 600 are mapped to the 700 file deliberately. The brand ships three
+ * weights, but the product's components ask for `font-medium` and
+ * `font-semibold` in hundreds of places. Without these two rules the browser
+ * synthesises a fake bold by smearing the 400 outline, which looks muddy at
+ * small sizes. Pointing them at the real bold is the lesser evil and is what
+ * pwc.com does. */
+@font-face {
+  font-family: 'PwC Helvetica Neue';
+  src:
+    url('./fonts/pwc-helvetica-neue-700.woff2') format('woff2'),
+    url('./fonts/pwc-helvetica-neue-700.woff') format('woff');
+  font-weight: 500 900;
+  font-style: normal;
+  font-display: swap;
+}

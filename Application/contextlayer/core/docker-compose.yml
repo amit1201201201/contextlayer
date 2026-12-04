@@ -1,0 +1,74 @@
+# A runnable Context Helix: database, migration, API, worker.
+#
+# This exists so "can it be deployed?" has an answer somebody can execute
+# rather than reconstruct. It is also the only place the THREE-PROCESS shape is
+# written down: migrate runs once and exits, the API serves, and the worker is
+# separate — a build's lifetime must not be tied to a request worker's, or a
+# rolling restart abandons leases mid-build.
+#
+#   docker compose up --build
+#
+# The `worker` is not optional. Without it nothing drains `helix_jobs`, so a
+# build submitted through the API stays `queued` forever and the UI shows a
+# spinner with no error — the failure mode that looks like a hang.
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: helix
+      POSTGRES_PASSWORD: helix
+      POSTGRES_DB: helix
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U helix -d helix"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    ports:
+      - "5432:5432"
+
+  # DDL runs exactly once per deploy, from one place. Every service below waits
+  # for it to succeed, so no replica ever starts against a half-migrated schema.
+  migrate:
+    build: .
+    command: ["migrate"]
+    environment: &helix_env
+      HELIX_DATABASE_URL: postgresql+psycopg://helix:helix@db:5432/helix
+      HELIX_APP_ENV: prod
+      HELIX_OBJECT_STORE_BACKEND: fs
+      HELIX_OBJECT_STORE_ROOT: /app/var/objects
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: .
+    command: ["api"]
+    environment: *helix_env
+    ports:
+      - "8100:8100"
+    volumes:
+      # The `fs` object store lives on a volume, not in the container layer:
+      # released bundles must survive a redeploy. A multi-replica deployment
+      # needs HELIX_OBJECT_STORE_BACKEND=s3 instead — two replicas with two
+      # local directories disagree about which releases exist.
+      - objects:/app/var/objects
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    build: .
+    command: ["worker"]
+    environment: *helix_env
+    volumes:
+      - objects:/app/var/objects
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:
+  objects:

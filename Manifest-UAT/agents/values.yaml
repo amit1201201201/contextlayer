@@ -1,0 +1,36 @@
+# Default values for all agents
+image:
+  repository: amcacrd2knrl5.azurecr.io/backend:224
+  pullPolicy: Always
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 4096Mi
+  requests:
+    cpu: 200m
+    memory: 1024Mi
+
+service:
+  port: 7860
+
+hpa:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 5
+  targetMemUtilizationPercentage: 80
+
+# httproute:
+#   host: chat.example.com
+#   pathPrefix: "/agent"
+
+namespace:
+  dev: agentcore-dev
+  prd: agentcore-prod
+
+serviceaccount:
+  dev: sa-agentcore-dev
+  prd: sa-agentcore-prod
+  clientid:
+    devid: "25500f64-a313-4475-8d02-fa021d741217"
+    prdid: "25500f64-a313-4475-8d02-fa021d741217"

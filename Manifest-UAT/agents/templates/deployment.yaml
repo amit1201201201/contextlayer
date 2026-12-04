@@ -1,0 +1,45 @@
+{{- $vals := .Values -}}
+{{- $agents := .Files.Get "agents.yaml" | fromYaml -}}
+{{- range $agents.agents }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: "agent-{{ .agent_id }}-{{ .environment }}-{{ .version_number }}"
+  namespace: {{ include "agents.namespace" (dict "Values" $vals "environment" .environment) }}
+  labels:
+    app: "agent-{{ .agent_id }}-{{ .environment }}-{{ .version_number }}"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: "agent-{{ .agent_id }}-{{ .environment }}-{{ .version_number }}"
+  template:
+    metadata:
+      labels:
+        app: "agent-{{ .agent_id }}-{{ .environment }}-{{ .version_number }}"
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName:  {{ include "agents.serviceaccount" (dict "Values" $vals "environment" .environment) }}
+      containers:
+        - name: backend-agent
+          image: "{{ $vals.image.repository }}"
+          imagePullPolicy: {{ $vals.image.pullPolicy }}
+          envFrom:
+            - configMapRef:
+                name: backend-env
+          env:
+            - name: AGENTCORE_AGENT_ID
+              value: "{{ .agent_id }}"
+            - name: AGENTCORE_RUN_ENV
+              value: "{{ .environment }}"
+            - name: AGENTCORE_VERSION
+              value: "{{ .version_number }}"
+          resources:
+            limits:
+              cpu: {{ $vals.resources.limits.cpu }}
+              memory: {{ $vals.resources.limits.memory }}
+            requests:
+              cpu: {{ $vals.resources.requests.cpu }}
+              memory: {{ $vals.resources.requests.memory }}
+---
+{{- end }}

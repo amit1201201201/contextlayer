@@ -1,0 +1,119 @@
+/* The single source of truth for the values AgentFabric and Helix/console
+ * already agree on — color, border-radius, and font-family.
+ *
+ * BEFORE THIS FILE, THE TWO PRODUCTS AGREED BY COINCIDENCE. AgentFabric's
+ * `agentfabric/style/index.css` and this design system's `console.css` each
+ * hardcoded their own copy of the same PwC values, independently
+ * maintained. They matched because someone did that work carefully once;
+ * nothing stopped the next edit to either file from drifting. This file is
+ * that fix: both import it and layer only their genuinely product-specific
+ * tokens (AgentFabric's density scale, its functional/semantic colours;
+ * Helix's editorial spacing) on top.
+ *
+ * BOTH NAMING CONVENTIONS ARE DECLARED HERE, DELIBERATELY, rather than
+ * unifying on one. AgentFabric's Tailwind config composes unprefixed names
+ * (`hsl(var(--primary))`); console.css's composes `--c-`-prefixed names
+ * (`hsl(var(--c-primary) / <alpha-value>)`). Renaming either would mean
+ * touching both Tailwind configs and every class name that reads them —
+ * far outside what a token-value consolidation needs to risk. The two
+ * blocks below carry identical values; that identity is the point.
+ *
+ * ONE VALUE FIXED IN THE PROCESS: `--c-muted` and `--c-border` previously
+ * held #F5F7F8/#DFE3E6 — the near-miss greys console.css's own (now
+ * removed) comment named as what a prior repaint was supposed to replace.
+ * AgentFabric already had the correct #F1F3F5/#DCDFE3. Both now use it.
+ *
+ * NOT HERE: functional/semantic colour (`--status-*`, `--datatype-*`,
+ * `--jse-*`, `--ag-*`, error/success/warning) stays in AgentFabric's own
+ * token layer — functional colour is not brand colour, and this file is
+ * brand only. Dark-mode values are also not consolidated here yet; they
+ * were not verified carefully enough this pass and are left for the
+ * design-system audit.
+ */
+
+@layer base {
+  :root {
+    /* ---- Ink and paper -------------------------------------------------- */
+    --foreground: 0 0% 12%; /* #1F1F1F  pwc.in ink — not pure black */
+    --c-foreground: 0 0% 12%;
+
+    --background: 0 0% 100%;
+    --c-background: 0 0% 100%;
+
+    --muted: 210 17% 95%; /* #F1F3F5  pwc.in mist */
+    --c-muted: 210 17% 95%;
+
+    --muted-foreground: 214 7% 44%; /* #697079  ink-500, AA 5.01:1 */
+    --c-muted-foreground: 214 7% 44%;
+
+    --card: 0 0% 100%;
+    --c-card: 0 0% 100%;
+
+    --card-foreground: 218 17% 9%; /* #14171C  ink-900 */
+    --c-card-foreground: 218 17% 9%;
+
+    --popover: 0 0% 100%;
+    --c-popover: 0 0% 100%;
+
+    --popover-foreground: 218 17% 9%;
+    --c-popover-foreground: 218 17% 9%;
+
+    --border: 214 11% 88%; /* #DCDFE3  ink-200 hairline */
+    --c-border: 214 11% 88%;
+
+    --input: 214 11% 88%;
+    --c-input: 214 11% 88%;
+
+    /* ---- Brand ------------------------------------------------------------ */
+    --primary: 21 98% 41%; /* #D04A02  PwC tangerine · accent1 · AA 4.50:1 */
+    --c-primary: 21 98% 41%;
+    --c-brand: 21 98% 41%;
+
+    --primary-foreground: 0 0% 100%;
+    --c-primary-foreground: 0 0% 100%;
+
+    --secondary: 0 0% 100%;
+    --c-secondary: 0 0% 100%;
+
+    --secondary-foreground: 218 14% 16%; /* #23272E  ink-800 */
+    --c-secondary-foreground: 218 14% 16%;
+
+    --accent: 30 23% 95%; /* #F5F2EF  PwC sand — the one warm surface */
+    --c-accent: 30 23% 95%;
+
+    --accent-foreground: 218 14% 16%;
+    --c-accent-foreground: 218 14% 16%;
+
+    --destructive: 5 78% 43%; /* #C42618  darkened accent2 */
+    --c-destructive: 5 78% 43%;
+
+    --destructive-foreground: 0 0% 100%;
+    --c-destructive-foreground: 0 0% 100%;
+
+    --ring: 21 98% 41%; /* focus is brand-coloured */
+    --c-ring: 21 98% 41%;
+
+    --c-placeholder: 214 7% 44%; /* == muted-foreground; console's own name for it */
+
+    /* ---- Shape -------------------------------------------------------------
+       console.css never declared this itself — it relied on
+       tailwind.config.mjs's `var(--radius, 8px)` fallback, which happened
+       to equal AgentFabric's explicit value. Declaring it here makes that
+       agreement a fact instead of a coincidence too.
+
+       8px, in px rather than rem: `0.5rem` scales with a browser font
+       setting the enterprise desktop does not control, which is how a
+       dense table silently becomes a broken one on somebody else's
+       machine. 8px is the button radius in the PwC ladder (6 chips · 8
+       buttons · 12 tight panels · 16 panels · 32 hero). */
+    --radius: 8px;
+
+    /* ---- Type ---------------------------------------------------------------
+       The licensed PwC cut, self-hosted in `src/design/fonts.css`. One stack
+       for all three products; AgentFabric's own `--font-*` set (in
+       `agentfabric/style/index.css`) already resolves to this same list and
+       is left declared there rather than duplicated, since Tailwind's
+       `fontFamily.sans` in `tailwind.config.mjs` is the actual source both
+       ultimately agree with. */
+  }
+}

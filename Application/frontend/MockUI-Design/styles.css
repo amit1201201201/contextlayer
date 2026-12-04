@@ -1,0 +1,951 @@
+/* ==========================================================================
+   AgentHelix · Context Helix — Lakes
+   PwC India internal. The design foundation here is lifted from pwc.com's own
+   rebrand stylesheet and the pwc.in reference pages, not interpreted from a
+   brand PDF.
+   --------------------------------------------------------------------------
+   THE FIVE RULES THIS FILE OBEYS, each taken from the reference captures:
+
+     1. Nothing is rounded. Buttons, cards, inputs, chips, avatars — square.
+        pwc.com sets `border-radius:0` on `.btn--primary` explicitly.
+     2. Nothing casts a shadow. Separation is a 1px hairline or a change of
+        surface tint. Elevation appears only on true overlays (drawer, menu).
+     3. #FD5108 is a BLOCK, not an accent. It fills the one primary button and
+        the 3px state indicator, and it carries BLACK text — that is PwC's own
+        treatment ("Click here" on pwc.in/reinvention). It never sets body copy;
+        #C52B09 does, because #FD5108 only reaches 3.3:1 on white.
+     4. One serif moment per screen. ITC Charter carries the page title and
+        nothing else; Helvetica Neue carries every other pixel. Large figures
+        are Helvetica Neue *Light*, the way "$13.94tn" is set on pwc.com/gx.
+     5. Figures are divided by vertical rules, not boxed into tiles — the
+        five-sector stat row on pwc.in is the model.
+   ========================================================================== */
+
+/* ------------------------------------------------------------- fonts ----- */
+@font-face{font-family:'PwC ITC Charter';src:url('./assets/fonts/pwc-itc-charter-400.woff2') format('woff2'),url('./assets/fonts/pwc-itc-charter-400.woff') format('woff');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'PwC Helvetica Neue';src:url('./assets/fonts/pwc-helvetica-neue-300.woff2') format('woff2'),url('./assets/fonts/pwc-helvetica-neue-300.woff') format('woff');font-weight:300;font-style:normal;font-display:swap}
+@font-face{font-family:'PwC Helvetica Neue';src:url('./assets/fonts/pwc-helvetica-neue-400.woff2') format('woff2'),url('./assets/fonts/pwc-helvetica-neue-400.woff') format('woff');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'PwC Helvetica Neue';src:url('./assets/fonts/pwc-helvetica-neue-700.woff2') format('woff2'),url('./assets/fonts/pwc-helvetica-neue-700.woff') format('woff');font-weight:500 900;font-style:normal;font-display:swap}
+
+/* ------------------------------------------------------------ tokens ----- */
+:root{
+  /* PwC brand, verbatim */
+  --o:#FD5108; --o-ink:#C52B09; --o-50:#FFF5ED; --o-100:#FFE8D4;
+  --g-50:#F5F7F8; --g-100:#EDF0F2; --g-200:#DFE3E6; --g-300:#CBD1D6;
+  --g-700:#787E8A; --g-800:#4C5056; --g-900:#303236;
+  --ok:#0F7B4F; --ok-bg:#E9F4EE; --ok-line:#BFDECF;
+  --warn:#8A5200; --warn-bg:#FDF2E3; --warn-line:#EFD6AF;
+  --err:#B7241A;
+
+  /* semantic */
+  --page:#FFFFFF;
+  --sunken:var(--g-50);
+  --rule:var(--g-200);
+  --rule-hard:var(--g-300);
+  --ink:#000000;
+  --ink-strong:var(--g-900);
+  --ink-body:var(--g-800);
+  --ink-quiet:#697079;      /* NOT --g-700: that one fails AA for body copy */
+
+  --sans:'PwC Helvetica Neue','Helvetica Neue',Arial,system-ui,sans-serif;
+  --serif:'PwC ITC Charter',Charter,Georgia,Cambria,serif;
+  --mono:ui-monospace,'Cascadia Mono',Consolas,'SF Mono',Menlo,monospace;
+
+  /* rem, not px, so browser zoom and OS text scaling move the whole chrome */
+  --rail:16.5rem;
+  --rail-min:4rem;
+  --topbar:3.5rem;
+  --gutter:clamp(1rem,2.4vw,2.25rem);
+  --maxw:110rem;
+
+  --focus:0 0 0 2px #fff,0 0 0 4px var(--o-ink);
+  --swift:170ms cubic-bezier(.32,.72,0,1);
+
+  /* THE GLAZE.
+     pwc.in does not paint flat orange on its graphics — the reinvention wheel,
+     the Value-in-Motion hexagon and the GCC banner are all gradient-filled, lit
+     from the top-left and deepened at the bottom-right. That single difference
+     is most of what separates "uses the brand colour" from "looks like PwC".
+     Three depths, used consistently:
+       --glaze-o     the loud one. CTA bands, the mark.
+       --glaze-peach the warm one. Cards and blocks that hold content.
+       --glaze-wash  the page itself, behind the summary zone. */
+  --glaze-o:linear-gradient(118deg,#FF8A47 0%,#FD5108 46%,#DC3D00 100%);
+  --glaze-o-hot:linear-gradient(118deg,#FF9C60 0%,#FF5F16 46%,#E84606 100%);
+  --glaze-peach:linear-gradient(150deg,#FFEFE1 0%,#FFE0C7 62%,#FFD3B2 100%);
+  --glaze-peach-soft:linear-gradient(150deg,#FFF8F3 0%,#FFF0E5 100%);
+  --glaze-wash:
+    radial-gradient(110% 85% at 92% -14%,rgba(253,81,8,.10) 0%,rgba(253,81,8,0) 56%),
+    linear-gradient(180deg,#FFF6EE 0%,#FFFBF8 46%,#FFFFFF 100%);
+  --glow-o:0 10px 30px -12px rgba(220,61,0,.45);
+}
+
+/* ------------------------------------------------------------- reset ----- */
+*,*::before,*::after{box-sizing:border-box}
+html{font-size:100%;-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--page);color:var(--ink-body);
+  font-family:var(--sans);font-size:.875rem;line-height:1.5;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  font-variant-numeric:tabular-nums;overflow-x:clip;
+}
+h1,h2,h3,h4,p{margin:0}
+ul{margin:0;padding:0;list-style:none}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer}
+a{color:inherit;text-decoration:none}
+svg{display:block;flex:none}
+:focus-visible{outline:none;box-shadow:var(--focus)}
+::selection{background:var(--o-100);color:#000}
+[hidden]{display:none !important}
+.skip{
+  position:fixed;top:.5rem;left:.5rem;z-index:200;transform:translateY(-250%);
+  background:#000;color:#fff;padding:.625rem .875rem;font-size:.8125rem;font-weight:700;
+  transition:transform var(--swift);
+}
+.skip:focus{transform:none;box-shadow:none}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.eyebrow{font-size:.6875rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-quiet)}
+.mono{font-family:var(--mono);font-size:.6875rem;letter-spacing:-.01em}
+.fig{font-weight:300;letter-spacing:-.025em;color:var(--ink);font-feature-settings:"tnum"}
+
+/* ------------------------------------------------------- primitives ------ */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
+  height:2.125rem;padding:0 .875rem;border-radius:0;
+  font-size:.8125rem;font-weight:700;white-space:nowrap;
+  border:1px solid transparent;
+  transition:background var(--swift),border-color var(--swift),color var(--swift);
+}
+.btn-primary{background:var(--glaze-o);color:#000;border-color:transparent;box-shadow:0 6px 16px -8px rgba(220,61,0,.5)}
+.btn-primary:hover{background:var(--glaze-o-hot)}
+.btn-primary:active{background:var(--o-ink);box-shadow:none}
+.btn-secondary{background:#fff;color:var(--ink);border-color:var(--g-300)}
+.btn-secondary:hover{border-color:var(--ink);background:var(--g-50)}
+.btn-ghost{color:var(--ink-body)}
+.btn-ghost:hover{background:var(--g-100);color:var(--ink)}
+.btn-icon{width:2.125rem;height:2.125rem;padding:0;flex:none}
+.btn-sm{height:1.875rem;padding:0 .625rem;font-size:.75rem}
+.btn[disabled]{opacity:.4;pointer-events:none}
+
+.chip{
+  display:inline-flex;align-items:center;gap:.3125rem;height:1.25rem;padding:0 .4375rem;
+  border-radius:0;font-size:.6875rem;font-weight:700;letter-spacing:.015em;
+  border:1px solid var(--rule);background:#fff;color:var(--ink-body);white-space:nowrap;
+}
+.chip .dot{width:.375rem;height:.375rem;background:currentColor}
+.chip-ok{background:var(--ok-bg);border-color:var(--ok-line);color:var(--ok)}
+.chip-warn{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn)}
+.chip-quiet{background:var(--g-50);border-color:var(--rule);color:var(--ink-quiet)}
+
+.field{
+  height:2.125rem;padding:0 .625rem;border:1px solid var(--g-300);border-radius:0;
+  background:#fff;font-size:.8125rem;color:var(--ink);width:100%;
+  transition:border-color var(--swift),box-shadow var(--swift);
+}
+.field:hover{border-color:var(--g-700)}
+.field:focus{border-color:var(--o-ink);box-shadow:inset 0 0 0 1px var(--o-ink);outline:none}
+.field::placeholder{color:var(--ink-quiet)}
+select.field{
+  appearance:none;padding-right:1.75rem;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23697079' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right .5rem center;
+}
+.pick-hit{display:inline-flex;align-items:center;justify-content:center;padding:.4375rem;margin:-.4375rem;cursor:pointer}
+.check{
+  appearance:none;width:.9375rem;height:.9375rem;border:1px solid var(--g-300);
+  background:#fff;cursor:pointer;flex:none;transition:all var(--swift);
+}
+.check:checked{background:var(--o-ink);border-color:var(--o-ink);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5L20 7'/%3E%3C/svg%3E");
+  background-size:.75rem;background-position:center;background-repeat:no-repeat}
+.check:indeterminate{background:var(--o-ink);border-color:var(--o-ink);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='white' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E");
+  background-size:.75rem;background-position:center;background-repeat:no-repeat}
+
+/* =========================================================== app frame === */
+.app{display:flex;min-height:100vh;min-height:100dvh}
+
+/* ------------------------------------------------------------- rail ------ */
+.rail{
+  position:sticky;top:0;z-index:40;flex:none;overflow:hidden;
+  width:var(--rail);height:100vh;height:100dvh;
+  display:flex;flex-direction:column;
+  background:#fff;border-right:1px solid var(--rule);
+  transition:width var(--swift);
+}
+body[data-rail="min"] .rail{width:var(--rail-min)}
+
+.rail-head{
+  height:var(--topbar);flex:none;display:flex;align-items:center;gap:.75rem;
+  padding:0 1.0625rem;border-bottom:1px solid var(--rule);position:relative;
+}
+/* The 3px orange stub under the mark — pwc.com's own header signature. */
+.rail-head::after{content:"";position:absolute;left:1.0625rem;bottom:-1px;width:2.25rem;height:3px;background:var(--glaze-o)}
+.logo{width:2.375rem;height:1.8rem;flex:none}
+.wordmark{
+  display:flex;flex-direction:column;justify-content:center;min-width:0;
+  padding-left:.75rem;border-left:1px solid var(--g-200);height:1.75rem;
+}
+.wordmark b{font-size:.8125rem;font-weight:700;color:var(--ink);letter-spacing:-.005em;line-height:1.15}
+.wordmark span{font-size:.625rem;color:var(--ink-quiet);letter-spacing:.055em;text-transform:uppercase;line-height:1.3}
+body[data-rail="min"] .wordmark{display:none}
+body[data-rail="min"] .rail-head{padding:0;justify-content:center}
+body[data-rail="min"] .rail-head::after{left:50%;transform:translateX(-50%)}
+
+.rail-scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:.625rem 0 1rem;scrollbar-width:thin}
+.rail-scroll::-webkit-scrollbar{width:6px}
+.rail-scroll::-webkit-scrollbar-thumb{background:var(--g-300)}
+
+.rail-group{padding:.5rem .75rem .125rem 1.0625rem}
+.rail-group span{font-size:.625rem;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:var(--ink-quiet)}
+body[data-rail="min"] .rail-group{padding:.625rem 0 .375rem}
+body[data-rail="min"] .rail-group span{display:block;height:1px;width:1.25rem;margin:0 auto;background:var(--g-200);text-indent:-999em;overflow:hidden}
+
+.nav{
+  position:relative;display:flex;align-items:center;gap:.6875rem;
+  height:2.375rem;margin:1px .5rem;padding:0 .625rem 0 .5rem;
+  font-size:.8125rem;color:var(--ink-body);
+  transition:background var(--swift),color var(--swift);
+}
+.nav:hover{background:var(--g-50);color:var(--ink)}
+.nav svg{color:var(--g-700);transition:color var(--swift)}
+.nav:hover svg{color:var(--ink-body)}
+.nav.is-active{background:var(--g-50);color:var(--ink);font-weight:700}
+.nav.is-active svg{color:var(--o-ink)}
+/* The state indicator: a 3px orange bar, the same device the reference site
+   uses under an active tab. It reads instantly and costs no colour elsewhere. */
+.nav.is-active::before{content:"";position:absolute;left:-.5rem;top:0;bottom:0;width:3px;background:var(--glaze-o)}
+.nav .count{
+  margin-left:auto;font-size:.6875rem;font-weight:700;color:var(--warn);
+  background:var(--warn-bg);border:1px solid var(--warn-line);padding:0 .3125rem;height:1.125rem;
+  display:inline-flex;align-items:center;
+}
+body[data-rail="min"] .nav{justify-content:center;padding:0;margin:1px .375rem;gap:0}
+body[data-rail="min"] .nav .label,body[data-rail="min"] .nav .count{display:none}
+body[data-rail="min"] .nav.is-active::before{left:-.375rem}
+
+.rail-foot{flex:none;border-top:1px solid var(--rule);padding:.5rem}
+.rail-foot .nav{margin:0}
+.rail-toggle{color:var(--ink-quiet);font-size:.75rem;height:2rem;margin-top:.25rem !important;border-top:1px solid var(--rule);padding-top:0}
+.rail-toggle svg{width:15px;height:15px}
+.rail-legal{padding:.5rem .5625rem 0;font-size:.625rem;color:var(--ink-quiet);line-height:1.45}
+body[data-rail="min"] .rail-legal{display:none}
+
+/* -------------------------------------------------------- main column ---- */
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+
+.topbar{
+  position:sticky;top:0;z-index:30;flex:none;min-height:var(--topbar);
+  display:flex;align-items:center;gap:.75rem;
+  padding:0 var(--gutter);background:rgba(255,255,255,.92);
+  backdrop-filter:saturate(160%) blur(12px);
+  border-bottom:1px solid var(--rule);
+}
+.crumbs{display:flex;align-items:center;gap:.4375rem;font-size:.75rem;color:var(--ink-quiet);min-width:0}
+.crumbs a{display:inline-flex;align-items:center;min-height:1.5rem}
+.crumbs a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
+.crumbs .sep{color:var(--g-300)}
+.crumbs .now{color:var(--ink);font-weight:700}
+
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:.5rem}
+.search-trigger{
+  display:flex;align-items:center;gap:.5rem;height:2.125rem;padding:0 .5rem 0 .625rem;
+  border:1px solid var(--g-300);background:#fff;color:var(--ink-quiet);font-size:.8125rem;
+  width:15rem;transition:border-color var(--swift);
+}
+.search-trigger:hover{border-color:var(--ink)}
+.kbd{
+  margin-left:auto;font-family:var(--sans);font-size:.625rem;font-weight:700;color:var(--ink-quiet);
+  border:1px solid var(--g-200);background:var(--g-50);padding:.0625rem .25rem;
+}
+.tb-sep{width:1px;height:1.5rem;background:var(--rule)}
+
+.avatar{
+  width:1.75rem;height:1.75rem;flex:none;display:grid;place-items:center;
+  background:var(--o-ink);color:#fff;font-size:.625rem;font-weight:700;letter-spacing:.03em;
+}
+.profile{
+  display:flex;align-items:center;gap:.5rem;height:2.125rem;padding:0 .5rem 0 .25rem;
+  border:1px solid transparent;transition:border-color var(--swift),background var(--swift);
+}
+.profile:hover{border-color:var(--g-300);background:#fff}
+.profile .who{display:flex;flex-direction:column;align-items:flex-start;line-height:1.2;min-width:0}
+.profile .who b{font-size:.75rem;font-weight:700;color:var(--ink)}
+.profile .who span{font-size:.625rem;color:var(--ink-quiet)}
+
+.menu{
+  position:absolute;top:calc(100% + .375rem);right:0;z-index:60;width:19rem;
+  background:#fff;border:1px solid var(--g-300);box-shadow:0 12px 32px rgba(20,23,28,.14);
+}
+.menu[hidden]{display:none}
+.menu-head{padding:.875rem;border-bottom:1px solid var(--rule);display:flex;gap:.6875rem;align-items:flex-start}
+.menu-head .avatar{width:2.25rem;height:2.25rem;font-size:.75rem}
+.menu-grid{display:grid;grid-template-columns:5.5rem 1fr;gap:.25rem .5rem;padding:.75rem .875rem;font-size:.75rem;border-bottom:1px solid var(--rule)}
+.menu-grid dt{color:var(--ink-quiet)}
+.menu-grid dd{margin:0;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu-item{display:flex;align-items:center;gap:.625rem;width:100%;padding:.625rem .875rem;font-size:.8125rem;text-align:left;transition:background var(--swift)}
+.menu-item:hover{background:var(--g-50)}
+
+/* ====================================================== the PwC motifs ====
+   Three devices, all lifted from Value in Motion, all carrying real data:
+
+   1. THE PARALLELOGRAM. The PwC mark is two skewed bars, and the site uses
+      that skew everywhere — the hero shape, the section blocks. It is the
+      cheapest way to make a screen read as PwC, so it is the lake glyph, the
+      row-hover indicator, and the sweep across the primary button.
+   2. THE RANKED RAMP. "Domains 2035" is one bar per domain, shaded from full
+      orange down to pale peach by magnitude, everything unranked in grey.
+      Applied here to concept share it turns a number nobody reads (1,884)
+      into the shape of the estate.
+   3. THE FLAT SELECTABLE BLOCK. The scenario bars: no border, no shadow, a
+      solid tint, a small label and an enormous Helvetica Light figure.
+      Selected is peach, unselected is grey-50. That is the whole component.
+   ========================================================================= */
+
+/* ---- 1. parallelogram ---- */
+.pgram{position:relative;width:1.5rem;height:1.5rem;flex:none;display:grid;place-items:center}
+.pgram::before{
+  content:"";position:absolute;inset:0;
+  background:var(--o-100);transform:skewX(-18deg);transition:background var(--swift);
+}
+.pgram svg{position:relative;color:var(--o-ink);transition:color var(--swift)}
+tr:hover .pgram::before,.card:hover .pgram::before{background:var(--o)}
+tr:hover .pgram svg,.card:hover .pgram svg{color:#000}
+
+/* The primary action gets the mark's own skew as a hover sweep. */
+.btn-primary{position:relative;overflow:hidden;isolation:isolate}
+.btn-primary::before{
+  content:"";position:absolute;top:-2px;bottom:-2px;left:0;width:36%;
+  background:rgba(255,255,255,.34);transform:skewX(-18deg) translateX(-260%);
+  transition:transform 560ms cubic-bezier(.32,.72,0,1);z-index:-1;
+}
+.btn-primary:hover::before{transform:skewX(-18deg) translateX(420%)}
+
+/* ---- 2. ranked ramp ---- */
+.ramp-wrap{padding:1.125rem 0 1.375rem}
+.ramp-top{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:.5625rem}
+.ramp-top .lede{font-size:.78125rem;color:var(--ink-body)}
+.ramp-top .lede b{color:var(--ink);font-weight:700}
+.ramp{display:flex;width:100%;height:2.625rem;gap:2px;align-items:stretch}
+.ramp button{
+  position:relative;min-width:2px;background:var(--g-200);
+  transform-origin:left center;
+  outline:2px solid transparent;outline-offset:-2px;
+  transition:outline-color var(--swift),filter var(--swift);
+}
+/* A top-left highlight and a bottom shade over whatever fill the band carries:
+   one rule, and every band in the ramp picks up the same light. */
+.ramp button::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(160deg,rgba(255,255,255,.42) 0%,rgba(255,255,255,0) 46%,rgba(120,30,0,.14) 100%);
+}
+.ramp button:hover{filter:brightness(1.06)}
+.ramp button:hover,.ramp button.on{outline-color:#000;z-index:2}
+.ramp button span{
+  position:absolute;left:.5rem;bottom:.4375rem;font-size:.6875rem;font-weight:700;color:#000;
+  white-space:nowrap;opacity:0;transition:opacity var(--swift);pointer-events:none;
+}
+.ramp button.wide span{opacity:1}
+.ramp-legend{
+  display:flex;align-items:center;gap:.625rem;margin-top:.625rem;
+  font-size:.75rem;color:var(--ink-quiet);min-height:1.25rem;
+}
+.ramp-legend .nm{color:var(--ink);font-weight:700}
+.ramp-legend .sw{width:.75rem;height:.75rem;flex:none}
+
+/* ---- 3. flat selectable block ---- */
+.features{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.625rem;
+  padding:0 0 .25rem;
+}
+.feature{
+  display:flex;flex-direction:column;gap:.3125rem;
+  padding:1.0625rem 1.1875rem 1.1875rem;background:#fff;
+  border:1px solid var(--rule);text-align:left;position:relative;overflow:hidden;
+  transition:background var(--swift),border-color var(--swift),filter var(--swift);
+}
+/* An official PwC pictogram, ghosted. They are 72-grid filled hairline paths —
+   nothing hand-drawn matches that weight, which is exactly why the icon set on
+   this page is theirs and not mine. */
+.feature .pict{
+  position:absolute;right:-.625rem;bottom:-.75rem;width:6.5rem;height:6.5rem;
+  opacity:.085;pointer-events:none;transition:opacity var(--swift);
+}
+.feature:hover .pict{opacity:.16}
+.feature::after{
+  content:"";position:absolute;right:-1.375rem;top:-1.375rem;width:3.75rem;height:3.75rem;
+  background:var(--o-100);transform:skewX(-18deg);opacity:0;transition:opacity var(--swift);
+}
+.feature.lead{background:var(--glaze-peach);border-color:#F6CFAF}
+.feature.lead::after{background:rgba(253,81,8,.2);opacity:1}
+.feature:hover{background:var(--glaze-peach-soft);border-color:#F6CFAF}
+.feature:hover::after{opacity:1}
+.feature .nm{font-size:.8125rem;font-weight:700;color:var(--ink);position:relative;z-index:1}
+.feature .v{font-size:clamp(1.75rem,2.5vw,2.25rem);line-height:1;margin-top:.1875rem;position:relative;z-index:1}
+.feature .cap{font-size:.75rem;color:var(--ink-body);position:relative;z-index:1}
+.feature .path{color:var(--ink-body);position:relative;z-index:1}
+
+/* ---- section label ---- */
+.sect{display:flex;align-items:baseline;gap:.75rem;padding:1.75rem 0 .875rem}
+.sect .bar{
+  width:1.875rem;height:4px;flex:none;align-self:center;
+  background:var(--glaze-o);
+}
+.sect h2{
+  font-family:var(--serif);font-weight:400;color:var(--ink);
+  font-size:clamp(1.0625rem,1.4vw,1.25rem);line-height:1.15;letter-spacing:-.01em;
+}
+.sect .rest{margin-left:auto;font-size:.78125rem;color:var(--ink-quiet)}
+
+/* ---- entrance motion: staggered, short, and off under reduced-motion ---- */
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.rise>*{animation:rise 380ms cubic-bezier(.32,.72,0,1) both}
+.rise>*:nth-child(1){animation-delay:0ms}
+.rise>*:nth-child(2){animation-delay:45ms}
+.rise>*:nth-child(3){animation-delay:90ms}
+.rise>*:nth-child(4){animation-delay:135ms}
+.rise>*:nth-child(5){animation-delay:180ms}
+.rise>*:nth-child(6){animation-delay:225ms}
+.rise>*:nth-child(7){animation-delay:270ms}
+.rise>*:nth-child(n+8){animation-delay:300ms}
+.ramp.go button{animation:grow 620ms cubic-bezier(.32,.72,0,1) both}
+
+/* --------------------------------------------------------- page body ----- */
+.scroll{flex:1;min-width:0}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 var(--gutter)}
+
+/* Everything from the title down to the ramp sits on one warm wash, the way a
+   pwc.in section does. It is a background, not a hero: no illustration, no
+   strapline, and the data sits straight on it. */
+.zone-wash{position:relative;background:var(--glaze-wash);border-bottom:1px solid var(--rule)}
+.zone-wash::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:1px;
+  background:linear-gradient(90deg,var(--o) 0%,rgba(253,81,8,.25) 22%,rgba(253,81,8,0) 55%);
+}
+
+/* Page header — object name, one factual line, and the actions. No hero,
+   no illustration, no strapline. The reader is here to find a lake. */
+.page-head{
+  display:flex;align-items:flex-end;justify-content:space-between;gap:1rem 2rem;flex-wrap:wrap;
+  padding:1.875rem 0 1.375rem;
+}
+.page-head>div:first-child{flex:1 1 32rem;min-width:0}
+.page-title{
+  font-family:var(--serif);font-weight:400;color:var(--ink);
+  font-size:clamp(1.625rem,2.2vw,2.125rem);line-height:1.08;letter-spacing:-.015em;
+}
+.page-sub{margin-top:.5rem;font-size:.8437rem;line-height:1.55;color:var(--ink-body);max-width:64ch;text-wrap:pretty}
+.page-sub a{color:var(--o-ink);font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.page-actions{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+
+/* Figures row — divided by vertical rules, not boxed. pwc.in's five-sector
+   band is the reference. A figure is a filter, so each column is a button. */
+.figures{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+  border-top:1px solid rgba(20,23,28,.16);
+}
+.figure{
+  position:relative;display:flex;flex-direction:column;gap:.1875rem;
+  padding:1rem 1.125rem 1.125rem;text-align:left;
+  border-left:1px solid var(--rule);transition:background var(--swift);
+}
+.figure:first-child{border-left:0;padding-left:0}
+.figure:hover{background:rgba(255,255,255,.72)}
+.figure:first-child:hover{background:transparent;cursor:default}
+.figure .k{font-size:.6875rem;font-weight:700;letter-spacing:.085em;text-transform:uppercase;color:var(--ink-quiet)}
+.figure .v{font-size:clamp(1.5rem,2.1vw,2rem);line-height:1.04;margin-top:.25rem}
+.figure .c{font-size:.75rem;color:var(--ink-quiet)}
+.figure.is-alert{background:var(--glaze-peach);overflow:hidden;padding-left:1.125rem}
+.figure.is-alert .v{color:var(--o-ink)}
+.figure.is-alert .k,.figure.is-alert .c{color:#7A4A2E}
+.figure.is-alert:hover{background:var(--glaze-peach);filter:brightness(1.03)}
+.figure.is-alert::before{
+  content:"";position:absolute;right:-1.75rem;top:-1.75rem;width:5rem;height:5rem;
+  background:rgba(255,255,255,.5);transform:skewX(-18deg);pointer-events:none;
+}
+.figure.is-alert.is-active{background:var(--glaze-o)}
+.figure.is-alert.is-active .v{color:#000}
+.figure.is-alert.is-active .k,.figure.is-alert.is-active .c{color:rgba(0,0,0,.72)}
+.figure.is-alert.is-active::after{background:#000}
+.figure.is-active{background:var(--o-50)}
+.figure.is-active::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;background:var(--o)}
+.figure:first-child.is-active{left:0}
+
+/* The action band.
+   Straight from pwc.in/services/global-capability-centre-gcc: a full-bleed
+   orange band, a bordered icon square, a small label over a large bold title,
+   and an arrow at the end. It is the one loud object on the page and it is the
+   one that carries a verb — the number of decisions waiting on a person.
+   ------------------------------------------------------------------------ */
+.actionband{
+  display:flex;align-items:center;gap:1rem;width:100%;text-align:left;
+  padding:1.125rem 1.25rem;background:var(--glaze-o);color:#000;
+  position:relative;overflow:hidden;box-shadow:var(--glow-o);
+  transition:filter var(--swift);
+}
+.actionband[hidden]{display:none}
+.actionband:hover{filter:brightness(1.05)}
+/* The parallelogram, used the way pwc.com uses it on photography: big, bleeding
+   off the edge, overlapping — not a 24px badge. */
+.actionband::before{
+  content:"";position:absolute;right:-3rem;top:-40%;width:14rem;height:180%;
+  background:rgba(255,255,255,.16);transform:skewX(-18deg);pointer-events:none;
+}
+.actionband::after{
+  content:"";position:absolute;right:-9rem;top:-40%;width:14rem;height:180%;
+  background:rgba(255,255,255,.11);transform:skewX(-18deg);pointer-events:none;
+}
+.actionband .sq{
+  display:grid;place-items:center;width:2.5rem;height:2.5rem;flex:none;
+  border:1.5px solid rgba(0,0,0,.6);position:relative;z-index:1;
+}
+.actionband .txt{min-width:0;position:relative;z-index:1}
+.actionband .lbl{display:block;font-size:.75rem;font-weight:700;color:rgba(0,0,0,.68)}
+.actionband .hd{
+  display:block;margin-top:.0625rem;font-size:clamp(.9375rem,1.3vw,1.125rem);
+  font-weight:700;line-height:1.2;letter-spacing:-.008em;
+}
+.actionband .go{margin-left:auto;position:relative;z-index:1;color:#000;flex:none;transition:transform var(--swift)}
+.actionband:hover .go{transform:translateX(4px)}
+@media (max-width:640px){
+  .actionband{padding:1.125rem;gap:.875rem}
+  .actionband .sq{width:2.5rem;height:2.5rem}
+}
+
+/* Toolbar */
+.toolbar{
+  display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;
+  padding:.875rem 0;border-bottom:1px solid var(--rule);
+}
+.toolbar .search{position:relative;flex:1 1 17rem;min-width:11rem;max-width:26rem}
+.toolbar .search svg{position:absolute;left:.5625rem;top:50%;transform:translateY(-50%);color:var(--ink-quiet);pointer-events:none}
+.toolbar .search .field{padding-left:2rem}
+.toolbar .search .field{padding-right:2.125rem}
+.toolbar .search input[type="search"]::-webkit-search-cancel-button,
+.toolbar .search input[type="search"]::-webkit-search-decoration{-webkit-appearance:none;display:none}
+.toolbar .search .clear{
+  position:absolute;right:.3125rem;top:50%;transform:translateY(-50%);
+  display:grid;place-items:center;width:1.5rem;height:1.5rem;
+  color:var(--ink-quiet);transition:background var(--swift),color var(--swift);
+}
+.toolbar .search .clear:hover{background:var(--g-100);color:var(--ink)}
+.toolbar .search .clear:hover{color:var(--ink)}
+.tool-group{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.tool-group label{font-size:.75rem;color:var(--ink-quiet);white-space:nowrap}
+.spacer{flex:1 1 0;min-width:0}
+.result-count{font-size:.75rem;color:var(--ink-quiet);white-space:nowrap}
+
+.seg{display:flex;border:1px solid var(--g-300);background:#fff}
+.seg button{
+  width:2rem;height:2.125rem;display:grid;place-items:center;color:var(--ink-quiet);
+  border-left:1px solid var(--g-300);transition:background var(--swift),color var(--swift);
+}
+.seg button:first-child{border-left:0}
+.seg button:hover{background:var(--g-50);color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+
+/* Active-filter chips.
+   Two of this page's filters are reachable only from the summary band — the
+   orange Open-items block and the grey stub on the ramp. Without a visible
+   record of them a reader can land in a filtered list with nothing in the
+   toolbar to explain it, and no way back except reload. Every active filter
+   now states itself here and can be dismissed individually. */
+.chips{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;padding:.75rem 0 0}
+.chips[hidden]{display:none}
+.chips .lbl{font-size:.75rem;color:var(--ink-quiet)}
+.fchip{
+  display:inline-flex;align-items:center;gap:.375rem;min-height:1.75rem;padding:0 0 0 .5625rem;
+  background:var(--o-50);border:1px solid var(--o-100);font-size:.75rem;font-weight:700;color:var(--ink);
+}
+.fchip button{
+  display:grid;place-items:center;width:1.5rem;height:1.5rem;flex:none;color:var(--o-ink);
+  transition:background var(--swift);
+}
+.fchip button:hover{background:var(--o-100)}
+.chips .clear-all{font-size:.75rem;font-weight:700;color:var(--o-ink);text-decoration:underline;text-underline-offset:2px;min-height:1.5rem}
+
+/* Bulk-selection bar — replaces the toolbar while rows are selected. */
+.bulkbar{
+  display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;
+  padding:.625rem .875rem;margin:.875rem 0 0;background:var(--o-50);border:1px solid var(--o-100);
+  font-size:.8125rem;
+}
+.bulkbar[hidden]{display:none}
+.bulkbar b{color:var(--ink)}
+.bulkbar .off{color:var(--ink-quiet)}
+
+/* ------------------------------------------------------------ table ------ */
+.table-shell{border:1px solid var(--rule);border-top:0;background:#fff}
+.table-scroll{overflow-x:visible;scrollbar-width:thin}
+table{width:100%;border-collapse:collapse;font-size:.8125rem;table-layout:fixed}
+/* `max-width:0` is what lets a fixed-layout cell actually shrink so the inner
+   .truncate can bite. Without it the longest scope path sets the table's
+   intrinsic width and pushes the last column off the page. */
+col-lake{}
+th.c-lake,td.lake{width:auto;max-width:0}
+th.c-status,td.status{width:6.5rem}
+th.c-num,td.num{width:6rem}
+th.c-owner,td.meta.owner-cell{width:11rem}
+th.c-updated,td.meta.updated-cell{width:7.5rem}
+th.c-go,td.go-cell{width:2.5rem}
+thead th{
+  position:sticky;top:var(--topbar);z-index:10;background:var(--g-50);
+  padding:.5625rem .75rem;text-align:left;white-space:nowrap;
+  font-size:.6875rem;font-weight:700;letter-spacing:.075em;text-transform:uppercase;color:var(--ink-quiet);
+  border-bottom:1px solid var(--rule-hard);
+}
+thead th.num{text-align:right}
+thead th button{
+  display:inline-flex;align-items:center;gap:.25rem;min-height:1.5rem;
+  color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;
+}
+thead th button:hover{color:var(--ink)}
+thead th[aria-sort] button{color:var(--ink)}
+thead th .arrow{opacity:0;transition:opacity var(--swift)}
+thead th[aria-sort] .arrow{opacity:1;color:var(--o-ink)}
+thead th[aria-sort="ascending"] .arrow{transform:rotate(180deg)}
+
+tbody tr{border-bottom:1px solid var(--rule);cursor:pointer;transition:background var(--swift)}
+tbody tr:last-child{border-bottom:0}
+tbody tr:hover{background:var(--g-50)}
+tbody tr:focus-within{background:var(--g-50);outline:2px solid var(--o-ink);outline-offset:-2px}
+.cell-lake a.name{text-decoration:none}
+.cell-lake a.name:focus-visible{box-shadow:none;text-decoration:underline;text-underline-offset:3px}
+.card:focus-visible{outline:2px solid var(--o-ink);outline-offset:-2px;box-shadow:none}
+tbody tr.is-selected{background:var(--o-50)}
+tbody td{padding:.625rem .75rem;vertical-align:middle}
+tbody td.num{text-align:right;font-variant-numeric:tabular-nums}
+td.pick,th.pick{width:2.5rem;padding-left:1rem;padding-right:0}
+.cell-lake{display:flex;align-items:center;gap:.625rem;min-width:0}
+.cell-lake .name{font-weight:700;color:var(--ink);display:block;min-height:1.5rem;line-height:1.5rem}
+.cell-lake .path{color:var(--ink-quiet);display:block;margin-top:-.125rem}
+.mark{width:1.625rem;height:1.625rem;flex:none;display:grid;place-items:center;border:1px solid var(--g-300);background:#fff;color:var(--o-ink)}
+tr:hover .mark{border-color:var(--o-ink)}
+.owner{display:flex;align-items:center;gap:.5rem}
+.owner .av{width:1.375rem;height:1.375rem;flex:none;display:grid;place-items:center;background:var(--g-100);color:var(--ink-body);font-size:.5625rem;font-weight:700}
+.zero{color:var(--ink-quiet)}
+.go{color:var(--g-300);margin-left:auto;transition:color var(--swift),transform var(--swift)}
+tr:hover .go{color:var(--o-ink);transform:translateX(2px)}
+
+/* Progressive disclosure. Ordered least-decisive first, so what survives at
+   the narrowest desktop width is still enough to pick a lake: name, status,
+   concepts, products, open. */
+@media (max-width:1340px){ .c-owner,td.owner-cell{display:none} }
+@media (max-width:1180px){ .c-edges,td.edges-cell{display:none} }
+@media (max-width:1060px){ .c-updated,td.updated-cell{display:none} }
+
+/* ------------------------------------------------------------- cards ----- */
+.grid{
+  display:grid;gap:1px;background:var(--rule);
+  border:1px solid var(--rule);border-top:0;
+  grid-template-columns:repeat(auto-fill,minmax(23rem,1fr));
+}
+.card{
+  position:relative;display:flex;flex-direction:column;gap:1.125rem;
+  background:#fff;padding:1.25rem 1.25rem 1.1875rem;
+  transition:background var(--swift);
+}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:transparent;transition:background var(--swift)}
+.card:hover{background:var(--g-50)}
+.card:hover::before{background:var(--o)}
+.card-top{display:flex;align-items:flex-start;gap:.75rem;min-width:0}
+.card-title{font-size:1rem;font-weight:700;color:var(--ink);line-height:1.2;letter-spacing:-.008em}
+.card-path{margin-top:.1875rem;color:var(--ink-quiet)}
+.card-figs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.card-figs div{padding:.625rem .75rem;border-left:1px solid var(--rule)}
+.card-figs div:first-child{border-left:0;padding-left:0}
+.card-figs .k{font-size:.625rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-quiet);display:block}
+.card-figs .v{font-size:1.1875rem;line-height:1.25;display:block;margin-top:.0625rem}
+.card-figs .v.alert{color:var(--o-ink);font-weight:400}
+.card-prods{display:flex;flex-wrap:wrap;gap:.3125rem}
+.card-foot{display:flex;align-items:center;gap:.625rem;font-size:.75rem;color:var(--ink-quiet);margin-top:auto;padding-top:.125rem}
+
+/* ------------------------------------------------------------ states ----
+   Loading, error and first-run. A console spends real time in all three and
+   they are where most products look unfinished: a table that pops in with no
+   warning, an error rendered as a raw string, a first-run screen that is just
+   the empty-search screen wearing the wrong words.
+   ------------------------------------------------------------------------ */
+
+/* Skeletons match the real row rhythm exactly — same heights, same columns —
+   so the layout does not jump when the data lands. */
+.skel{background:var(--g-100);display:block;height:.75rem}
+.skel-row{display:grid;grid-template-columns:2.5rem 1fr 6.5rem 6rem 6rem 6rem 6rem 11rem 7.5rem;
+  align-items:center;gap:.75rem;padding:.9375rem .75rem;border-bottom:1px solid var(--rule)}
+.skel-row:last-child{border-bottom:0}
+.skel-head{height:2.75rem;background:var(--g-50);border-bottom:1px solid var(--rule-hard)}
+.skel-lake{display:flex;align-items:center;gap:.625rem}
+.skel-mark{width:1.5rem;height:1.5rem;background:var(--g-100);transform:skewX(-18deg);flex:none}
+@media (prefers-reduced-motion:no-preference){
+  .skel,.skel-mark{
+    background-image:linear-gradient(90deg,var(--g-100) 0%,#E4E8EB 40%,var(--g-100) 80%);
+    background-size:220% 100%;animation:sweep 1.5s ease-in-out infinite;
+  }
+}
+@keyframes sweep{from{background-position:120% 0}to{background-position:-120% 0}}
+@media (max-width:1340px){ .skel-row{grid-template-columns:2.5rem 1fr 6.5rem 6rem 6rem 6rem 7.5rem} }
+@media (max-width:760px){ .skel-row{grid-template-columns:1fr 6rem} }
+
+/* An error is a state to act on, not a colour to notice. Hairline box, the
+   cause in plain words, and the retry right there. */
+.errbox{
+  border:1px solid var(--rule);border-top:0;background:#fff;padding:2.5rem 1.5rem;text-align:center;
+}
+.errbox .badge{
+  display:inline-grid;place-items:center;width:3rem;height:3rem;margin-bottom:1.125rem;
+  background:var(--glaze-peach);color:var(--o-ink);transform:skewX(-18deg);
+}
+.errbox .badge svg{transform:skewX(18deg)}
+.errbox h3{font-family:var(--serif);font-size:1.25rem;font-weight:400;color:var(--ink)}
+.errbox p{margin:.5rem auto 1.25rem;font-size:.8125rem;color:var(--ink-quiet);max-width:48ch}
+.errbox code{font-family:var(--mono);font-size:.6875rem;background:var(--g-50);border:1px solid var(--rule);padding:.125rem .3125rem}
+.errbox .row{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap}
+
+/* First run is not "no results". It gets the serif, the room, and the two
+   things a new workspace actually has to do next. */
+.firstrun{padding:0 0 2.5rem}
+/* Copy left on a pale ground, image right in a frame — the pwc.in section
+   pattern. The orange slab crosses the photograph the way PwC's own imagery
+   carries it; nothing here goes dark. */
+.fr-hero{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:stretch;
+  background:var(--glaze-peach-soft);border:1px solid var(--rule);border-top:0;
+}
+.fr-copy{padding:2.5rem 2.25rem 2.625rem;display:flex;flex-direction:column;justify-content:center}
+.fr-art{position:relative;overflow:hidden;min-height:17rem}
+.fr-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.fr-slab{
+  position:absolute;left:-3rem;bottom:1.5rem;width:19rem;height:3rem;
+  background:var(--glaze-o);transform:skewX(-18deg);opacity:.95;
+}
+.fr-slab.two{left:11rem;bottom:4.25rem;width:14rem;height:3rem;opacity:.72}
+.firstrun h2{
+  font-family:var(--serif);font-size:clamp(1.5rem,2.5vw,2.125rem);font-weight:400;
+  color:var(--ink);line-height:1.1;letter-spacing:-.014em;
+}
+.firstrun p{margin:.75rem 0 1.375rem;font-size:.875rem;line-height:1.6;color:var(--ink-body);max-width:44ch}
+.firstrun .row{display:flex;gap:.625rem;flex-wrap:wrap}
+@media (max-width:900px){
+  .fr-hero{grid-template-columns:1fr}
+  .fr-art{min-height:13rem;order:-1}
+  .fr-slab{left:-2rem;bottom:1.75rem;width:15rem;height:2.75rem}
+  .fr-slab.two{left:8rem;bottom:4.25rem;width:11rem;height:2.75rem}
+}
+@media (max-width:640px){ .fr-copy{padding:1.75rem 1.25rem 2rem} }
+.firstrun .steps{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--rule);
+  border:1px solid var(--rule);border-top:0;text-align:left;
+}
+.firstrun .steps div{background:#fff;padding:1.375rem 1.25rem 1.5rem;position:relative}
+.firstrun .steps img{width:2.25rem;height:2.25rem;margin-bottom:.875rem;display:block}
+.firstrun .steps b{display:block;font-size:.9375rem;color:var(--ink);margin-bottom:.3125rem}
+.firstrun .steps span{font-size:.8125rem;line-height:1.55;color:var(--ink-body)}
+.firstrun .steps i{
+  position:absolute;right:1.25rem;top:1.25rem;
+  font-style:normal;font-family:var(--serif);font-size:1.375rem;color:rgba(253,81,8,.32);
+}
+@media (max-width:760px){ .firstrun .steps{grid-template-columns:1fr} }
+
+/* The mock's own state switcher. Deliberately black so nobody mistakes it for
+   product chrome; ?bare=1 removes it entirely for clean screenshots. */
+.statebar{
+  position:fixed;right:1rem;bottom:1rem;z-index:150;
+  display:flex;align-items:center;gap:.125rem;padding:.25rem;
+  background:#000;color:#fff;box-shadow:0 8px 28px rgba(0,0,0,.3);opacity:.55;
+  transition:opacity var(--swift);
+}
+.statebar:hover,.statebar:focus-within{opacity:1}
+@media (max-width:640px){
+  .statebar{left:.5rem;right:.5rem;bottom:.5rem;justify-content:center;flex-wrap:wrap}
+  .statebar span{display:none}
+}
+.statebar span{font-size:.625rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.5);padding:0 .5rem 0 .375rem}
+.statebar a{
+  display:inline-flex;align-items:center;min-height:1.5rem;padding:.25rem .5625rem;
+  font-size:.75rem;font-weight:700;color:rgba(255,255,255,.75);transition:background var(--swift),color var(--swift);
+}
+.statebar a:hover{background:rgba(255,255,255,.14);color:#fff}
+.statebar a[aria-current="true"]{background:var(--o);color:#000}
+@media print{ .statebar{display:none} }
+
+/* ------------------------------------------------------ empty / states --- */
+.empty{
+  border:1px solid var(--rule);border-top:0;background:#fff;
+  padding:2.75rem 1.5rem;text-align:center;
+}
+.empty .mark{width:2.75rem;height:2.75rem;margin:0 auto 1rem}
+.empty h3{font-family:var(--serif);font-size:1.25rem;font-weight:400;color:var(--ink)}
+.empty p{margin:.5rem auto 1.25rem;font-size:.8125rem;color:var(--ink-quiet);max-width:44ch}
+.empty .row{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap}
+
+/* ------------------------------------------------------------ drawer ----- */
+.scrim{position:fixed;inset:0;z-index:70;background:rgba(20,23,28,.35);opacity:0;transition:opacity var(--swift)}
+.scrim.in{opacity:1}
+.scrim[hidden]{display:none}
+.drawer{
+  position:fixed;top:0;right:0;bottom:0;z-index:80;width:min(28rem,100vw);
+  background:#fff;border-left:1px solid var(--rule-hard);
+  display:flex;flex-direction:column;transform:translateX(100%);
+  transition:transform var(--swift);box-shadow:-16px 0 40px rgba(20,23,28,.12);
+}
+.drawer.in{transform:none}
+.drawer[hidden]{display:none}
+.drawer-head{flex:none;padding:1.125rem 1.25rem;border-bottom:1px solid var(--rule);display:flex;align-items:flex-start;gap:1rem}
+.drawer-head h2{font-family:var(--serif);font-size:1.3125rem;font-weight:400;color:var(--ink);line-height:1.2}
+.drawer-head p{margin-top:.25rem;font-size:.75rem;color:var(--ink-quiet)}
+.drawer-body{flex:1;overflow-y:auto;padding:1.25rem;display:flex;flex-direction:column;gap:1.125rem}
+.drawer-foot{flex:none;padding:.875rem 1.25rem;border-top:1px solid var(--rule);display:flex;gap:.5rem;justify-content:flex-end;background:var(--g-50)}
+.f{display:flex;flex-direction:column;gap:.375rem}
+.f label{font-size:.75rem;font-weight:700;color:var(--ink)}
+.f .hint{font-size:.6875rem;color:var(--ink-quiet)}
+.f textarea.field{height:auto;padding:.5rem .625rem;resize:vertical;min-height:4.5rem;line-height:1.5;font-family:inherit}
+
+/* mobile rail drawer */
+.rail-scrim{position:fixed;inset:0;z-index:45;background:rgba(20,23,28,.35);display:none}
+body[data-mobile-nav="open"] .rail-scrim{display:block}
+
+/* ============================================================ responsive == */
+
+/* Laptops at 100% zoom on a 1366 panel, and any window narrower than a
+   comfortable two-column layout: drop the rail to icons automatically unless
+   the user has pinned it open. */
+@media (min-width:1025px) and (max-width:1200px){
+  body:not([data-rail="pinned"]) .rail{width:var(--rail-min)}
+  body:not([data-rail="pinned"]) .wordmark,
+  body:not([data-rail="pinned"]) .nav .label,
+  body:not([data-rail="pinned"]) .nav .count,
+  body:not([data-rail="pinned"]) .rail-legal{display:none}
+  body:not([data-rail="pinned"]) .rail-head{padding:0;justify-content:center}
+  body:not([data-rail="pinned"]) .rail-head::after{left:50%;transform:translateX(-50%)}
+  body:not([data-rail="pinned"]) .nav{justify-content:center;padding:0;margin:1px .375rem;gap:0}
+  body:not([data-rail="pinned"]) .nav.is-active::before{left:-.375rem}
+  body:not([data-rail="pinned"]) .rail-group{padding:.625rem 0 .375rem}
+  body:not([data-rail="pinned"]) .rail-group span{display:block;height:1px;width:1.25rem;margin:0 auto;background:var(--g-200);text-indent:-999em;overflow:hidden}
+  .search-trigger{width:11rem}
+}
+
+@media (max-width:1024px){
+  .features{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .figures{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .figure:nth-child(4),.figure:nth-child(5){border-top:1px solid var(--rule)}
+  .figure:nth-child(4){border-left:0;padding-left:0}
+  .figure:nth-child(5){grid-column:2 / -1}
+  /* Rail becomes an off-canvas drawer. It must not hold layout space. */
+  .rail{
+    position:fixed;left:0;top:0;bottom:0;width:var(--rail);
+    transform:translateX(-100%);transition:transform var(--swift);
+    box-shadow:16px 0 40px rgba(20,23,28,.12);
+  }
+  body[data-mobile-nav="open"] .rail{transform:none}
+  /* The drawer is always the full rail — a 64px icon strip is the wrong
+     affordance once it is an overlay the user opened deliberately. */
+  body[data-rail="min"] .rail{width:var(--rail)}
+  body[data-rail="min"] .wordmark{display:flex}
+  body[data-rail="min"] .nav .label{display:inline}
+  body[data-rail="min"] .nav .count{display:inline-flex}
+  body[data-rail="min"] .rail-legal{display:block}
+  body[data-rail="min"] .rail-head{padding:0 1.0625rem;justify-content:flex-start}
+  body[data-rail="min"] .rail-head::after{left:1.0625rem;transform:none}
+  body[data-rail="min"] .nav{justify-content:flex-start;padding:0 .625rem 0 .5rem;margin:1px .5rem;gap:.6875rem}
+  body[data-rail="min"] .nav.is-active::before{left:-.5rem}
+  body[data-rail="min"] .rail-group{padding:.5rem .75rem .125rem 1.0625rem}
+  body[data-rail="min"] .rail-group span{display:inline;height:auto;width:auto;background:none;text-indent:0}
+  .rail-toggle{display:none !important}
+  .burger{display:inline-flex !important}
+  /* Table now needs its own horizontal scroller, which makes it the scrollport
+     for the sticky header — so the header parks at its own top, not the
+     topbar's. */
+  .table-scroll{overflow-x:auto}
+  table{table-layout:auto;min-width:52rem}
+  th.c-lake,td.lake{max-width:22rem}
+  .c-owner,td.owner-cell,.c-edges,td.edges-cell,.c-updated,td.updated-cell{display:table-cell}
+  thead th{top:0}
+}
+
+@media (max-width:880px){
+  .search-trigger .label,.search-trigger .kbd{display:none}
+  .search-trigger{width:auto;padding:0;justify-content:center;width:2.125rem}
+  .profile .who{display:none}
+  .crumbs .hide-sm{display:none}
+}
+@media (max-width:640px){
+  .crumbs{display:none}
+  .topbar-mark{display:block !important}
+  .tb-right{gap:.25rem}
+}
+/* Below this the topbar's five controls cannot all keep their labels; Autopilot
+   loses its word first because its icon is the distinctive one. */
+@media (max-width:480px){
+  .btn-autopilot{width:2.125rem;padding:0;justify-content:center}
+  .btn-autopilot .label{display:none}
+}
+@media (max-width:400px){
+  .topbar{padding-left:.625rem;padding-right:.625rem}
+  .topbar-mark{display:none !important}
+  .profile{padding-left:.125rem;padding-right:.125rem}
+}
+
+@media (max-width:760px){
+  .ramp{height:2rem}
+  .ramp button span{display:none}
+  .figures{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .figure{padding:.875rem .9375rem}
+  .figure:nth-child(odd){border-left:0;padding-left:0}
+  .figure:nth-child(n+3){border-top:1px solid var(--rule)}
+  .figure:nth-child(4){border-left:1px solid var(--rule);padding-left:.9375rem}
+  .figure:nth-child(5){grid-column:1 / -1;padding-left:.9375rem}
+  .page-head{padding:1.25rem 0 1rem}
+  .page-actions{width:100%}
+  .page-actions .btn{flex:1}
+  .toolbar .search{flex:1 1 100%;max-width:none}
+  .tool-group{flex:1 1 auto}
+  .tool-group select{flex:1}
+  .result-count{order:9;width:100%}
+
+  /* The table stops being a table. Each row becomes a stacked record with its
+     own labelled fields — a horizontally-scrolling 9-column grid on a phone is
+     not a small table, it is an unusable one. */
+  .table-scroll{overflow:visible}
+  table{min-width:0;table-layout:auto}
+  th.c-lake,td.lake{max-width:none;width:auto}
+  thead{display:none}
+  tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:.5rem .75rem;padding:.875rem 1rem}
+  tbody td{display:block;padding:0}
+  tbody td.pick{display:none}
+  tbody td.lake{grid-column:1/-1}
+  tbody td.status{grid-column:1/-1}
+  tbody td.num{text-align:left}
+  tbody td.num::before,tbody td.meta::before{
+    content:attr(data-label);display:block;
+    font-size:.625rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-quiet);
+  }
+  tbody td.go-cell{display:none}
+  .grid{grid-template-columns:1fr}
+  .card-figs{grid-template-columns:repeat(2,1fr)}
+  .card-figs div:nth-child(3){border-left:0;padding-left:0}
+  .card-figs div:nth-child(n+3){border-top:1px solid var(--rule)}
+}
+
+@media (max-width:359px){
+  .features{grid-template-columns:1fr}
+  .figures{grid-template-columns:1fr}
+  .figure{border-left:0 !important;padding-left:0 !important;border-top:1px solid var(--rule)}
+  .figure:first-child{border-top:0}
+  tbody tr{grid-template-columns:1fr}
+}
+
+/* Wide desks: stop the content stretching to a 4K width — PwC's own pages cap
+   the measure and keep the left rag. */
+@media (min-width:1900px){ :root{--maxw:104rem} }
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-duration:.01ms !important;animation-duration:.01ms !important}
+  .rise>*,.ramp.go button{animation:none !important;opacity:1 !important;transform:none !important}
+}
+@media print{
+  .rail,.topbar,.toolbar,.page-actions,.seg,.features,.ramp-wrap{display:none}
+  .table-shell{border:0}
+}

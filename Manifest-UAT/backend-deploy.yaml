@@ -1,0 +1,84 @@
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sa-backend
+  namespace: agentcore-platform
+  annotations:
+    azure.workload.identity/client-id: "25500f64-a313-4475-8d02-fa021d741217"
+  labels:
+    azure.workload.identity/use: "true"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    agentic: backend
+  name: backend
+  namespace: agentcore-platform
+spec:
+  ports:
+    - name: "backend"
+      port: 7860
+      targetPort: 7860
+  selector:
+    agentic: backend
+  
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    agentic: backend
+  name: backend
+  namespace: agentcore-platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      agentic: backend
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "7860"                                                                               
+        prometheus.io/path: "/metrics"  
+      labels:
+        agentic: backend
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: sa-backend
+      containers:
+        - envFrom:
+            - configMapRef:
+                name: backend-env
+          image: amcacrd2knrl5.azurecr.io/backend:224
+          name: agentcore-backend
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 7860
+              protocol: TCP
+          resources:
+            requests:
+              memory: "1Gi"
+            limits:
+              memory: "4Gi"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 7860
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 7860
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+      restartPolicy: Always

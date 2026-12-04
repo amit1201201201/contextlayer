@@ -1,0 +1,586 @@
+/* AgentFabric's token layer — REPAINTED TO PwC.
+ *
+ * The Tailwind directives and the shared design system live in
+ * `src/design/pwc.css`, which `index.tsx` imports first. This file is the
+ * product's own token surface, and it is now the PwC palette rather than
+ * MiCore's.
+ *
+ * WHY THE RESTYLE HAPPENS HERE AND NOT IN THE COMPONENTS. Every colour in
+ * AgentFabric's 1,244 files resolves through one of these variables —
+ * `bg-primary` is `hsl(var(--primary))`, `border-border` is
+ * `hsl(var(--border))`. Repainting the variables restyles every screen,
+ * button, toggle, sidebar, dialog, chat surface and canvas chrome at once,
+ * and it is reviewable: the whole diff is on one page instead of spread
+ * across a thousand.
+ *
+ * WHAT IS DELIBERATELY *NOT* REPAINTED, and the rule behind it:
+ *
+ *   FUNCTIONAL COLOUR IS NOT BRAND COLOUR.
+ *
+ * `--datatype-*` (28), `--jse-*` (80), `--ag-*` (18), `--status-*` (5),
+ * `--note-*`, `--error*`, `--success*`, `--info*`, `--warning*` and the node
+ * TYPE colours in `styleUtils.ts` all encode MEANING. A green "string"
+ * datatype turning orange does not look on-brand, it looks like a different
+ * type; an error message in PwC tangerine is a functional regression dressed
+ * as a rebrand. `scripts/check_functional_colours.py` fails if any of those
+ * families gains or loses a variable.
+ *
+ * `--node-selected`, `--node-ring` and `--selected` ARE repainted, because
+ * they are selection AFFORDANCES rather than type semantics — the same job
+ * `--focus: #d04a02` does in the shared system. A canvas whose selection ring
+ * is indigo inside an orange product is the one place the convergence would
+ * still be visible.
+ *
+ * HSL CHANNELS, NOT COLOURS, wherever the original used channels: Tailwind
+ * composes them as `hsl(var(--token) / <alpha>)`, so a hex here silently kills
+ * every opacity utility that reads it.
+ */
+
+/* TODO: Confirm that all colors here are found in tailwind config */
+
+/* Slightly scale down the entire UI for better fit on smaller screens */
+html {
+  font-size: 14.5px;
+}
+
+@layer base {
+  :root {
+    /* THE licensed PwC cut, self-hosted in `src/design/fonts.css`, leads every
+       stack. It used to be "Helvetica Neue LT Pro" — a face installed on
+       nobody's machine — so all three products silently rendered in Inter.
+       Arial stays at the back and is brand-sanctioned rather than a
+       degradation: PwC's own Office theme sets majorFont and minorFont to it.
+       One stack for all three products; ContextLayer resolves to the same list
+       through `fontFamily.sans`. */
+    --font-sans: "PwC Helvetica Neue", "Helvetica Neue LT Pro", "Helvetica Neue", Arial, system-ui, sans-serif;
+    /* JetBrains Mono was loaded from the Google Fonts CDN that `agent/index.html`
+       no longer calls. It stays first in the stack so a developer who has it
+       installed still gets it, but the product no longer depends on a face it
+       does not ship — the platform monospace is now whatever the OS provides. */
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, "Cascadia Mono", Consolas, Menlo, monospace;
+    /* Chivo is not a PwC face. Three call sites used `font-chivo`; repointing
+       the variable converted them instead of leaving three stray typefaces. */
+    --font-chivo: "PwC Helvetica Neue", "Helvetica Neue LT Pro", "Helvetica Neue", Arial, system-ui, sans-serif;
+    /* The editorial serif, available to plain CSS as well as `font-serif`. */
+    --font-serif: "PwC ITC Charter", "ITC Charter Com", Charter, Georgia, Cambria, serif;
+
+    /* --foreground, --background, --muted(-foreground), --card(-foreground),
+       --popover(-foreground), --border, --input, --primary(-foreground),
+       --secondary(-foreground), --accent(-foreground), --destructive
+       (-foreground) and --ring now come from `design/shared-tokens.css`,
+       imported ahead of this file via `pwc.css`. Kept here only: the
+       AgentFabric-specific accent families below, which have no Helix
+       counterpart. */
+    --accent-amber: 26 90% 37%; /* hsl(26, 90%, 37%) */
+    --accent-amber-foreground: 26 90% 37%; /* hsl(26, 90%, 37%) */
+    --primary-hover: 21 98% 35%; /* #B03E02  tangerine-700 · AA 5.94:1 */
+    --secondary-hover: 214 11% 88%; /* #DCDFE3  ink-200 */
+    --placeholder-foreground: 214 7% 44%; /* #697079  ink-500 */
+    --canvas: 240 14% 97%; /* #F7F7F9  the page ramp */
+    --canvas-dot: 214 9% 72%; /* #BDC2C9  ink-300 */
+    --accent-emerald: 149 80% 90%; /* hsl(149, 80%, 90%) */
+    --accent-emerald-foreground: 161 94% 30%; /* hsl(161, 94%, 30%) */
+    --accent-emerald-hover: 152.4 76% 80.4%; /* hsl(152.4, 76%, 80.4%) */
+    --accent-indigo: 226 100% 94%; /* hsl(226, 100%, 94%) */
+    --accent-indigo-foreground: 243 75% 59%; /* hsl(243, 75%, 59%) */
+    --accent-red-foreground: 0 72% 51%; /* hsl(0, 72%, 51%) */
+
+    --accent-pink: 326, 78%, 95%; /* hsl(326, 78%, 95%) */
+    --accent-pink-foreground: 333 71% 51%; /* hsl(333, 71%, 51%) */
+
+    --accent-purple-foreground: 271 81% 56%;
+
+    --tooltip: 0 0% 0%; /* hsl(0, 0%, 0%) */
+    --tooltip-foreground: 0 0% 100%; /* hsl(0, 0%, 100%) */
+
+    --jse-theme-color: hsl(240, 5%, 96%);
+    --jse-theme-color-highlight: hsl(240, 6%, 90%);
+    --jse-menu-color: hsl(240, 6%, 90%);
+    --jse-main-border: hsl(240, 6%, 90%);
+    --jse-background-color: hsl(240, 5%, 96%);
+    --jse-text-color: hsl(0, 0%, 0%);
+    --jse-selection-background-color: hsl(240, 4%, 46%, 0.2);
+    --jse-selection-background-inactive-color: hsl(240, 4%, 46%, 0.15);
+    --jse-hover-background-color: hsl(240, 5%, 96%);
+    --jse-active-line-background-color: hsl(240, 5%, 96%);
+    --jse-search-match-background-color: hsl(240, 5%, 96%);
+    --jse-search-match-color: hsl(243, 75%, 59%);
+    --jse-text-readonly: hsl(240, 4%, 46%);
+    --jse-error-color: hsl(0, 72%, 51%);
+    --jse-warning-color: hsl(48, 96%, 89%);
+    --jse-info-color: hsl(221, 83%, 53%);
+    --jse-success-color: hsl(142, 76%, 36%);
+
+    /* Selection, not type. See the header: the canvas selection ring is an
+       affordance and belongs to the brand, the node TYPE colours do not. */
+    --node-selected: 21 98% 41%; /* #D04A02 */
+    --round-btn-shadow: #00000063;
+    --ice: #31a3cc;
+    --selected: #d04a02;
+    --discord-color: #5765f2;
+
+    /* DECO-14 · THE BRAND, and only the brand.
+     *
+     * Declared once so the restyle had a single thing to change. It has now
+     * been changed: this was MiCore's mark red, and it is now the PwC Office
+     * theme's `accent1` — the same value ContextLayer's `pwc.tangerine`
+     * carries, so the two products cannot drift to two different oranges.
+     *
+     * The reds BELOW are deliberately NOT this token. --error is a STATE, not
+     * a brand: an error message turning PwC orange is a functional regression
+     * dressed as a rebrand. Same for the #dc2626 in styleUtils.ts, which is
+     * the `Data` and `outputs` NODE TYPE colour -- exactly the flow-graph
+     * family a user reads the canvas by.
+     *
+     * Leadership's row read "replace the brand-red literals across 11 files".
+     * Six files carry a red literal; ONE of them is brand. Done mechanically,
+     * that instruction recolours error states and node types. */
+    --brand-red: #d04a02;
+
+    --error-background: #fef2f2;
+    --error-foreground: #991b1b;
+    --error: #991b1b;
+
+    --success-background: #f0fdf4;
+    --success-foreground: #14532d;
+
+    --info-background: #f0f4fd;
+    --info-foreground: #141653;
+
+    --high-indigo: #4338ca;
+    --medium-indigo: #6366f1;
+    --low-indigo: #e0e7ff;
+
+    --beta-background: rgb(219 234 254);
+    --beta-foreground: rgb(37 99 235);
+    --beta-foreground-soft: rgb(37 99 235 / 80%);
+
+    --chat-bot-icon: #afe6ef;
+    --chat-user-icon: #aface9;
+
+    --component-icon: #d8598a;
+    --agent-icon: #2f67d0;
+    --hover: #f1f3f5; /* pwc.in mist — the row/menu hover wash */
+    --disabled-run: #6366f1;
+    
+    --filter-foreground: #4f46e5;
+    --filter-background: #eef2ff;
+    /* Colors that are shared in dark and light mode */
+    --blur-shared: #151923de;
+    --build-trigger: #dc735b;
+    --chat-trigger: #5c8be1;
+    --chat-trigger-disabled: #b4c3da;
+    --status-red: #ef4444;
+    --status-yellow: #eab308;
+    --chat-send: #d04a02; /* the send affordance is the primary action */
+    --status-green: #4ade80;
+    --status-blue: #2563eb;
+    --status-gray: #6b7280;
+    --connection: #697079; /* ink-500 — the edge stroke reads as structure */
+
+    --note-amber: 48 96.6% 76.7%; /* hsl(48, 96.6%, 76.7%) */
+    --note-neutral: 240 5.9% 90%; /* hsl(240, 5.9%, 90%) */
+    --note-rose: 352.7 96.1% 90%; /* hsl(352.7, 96.1%, 90%) */
+    --note-blue: 213.3 96.9% 87.3%; /* hsl(213.3, 96.9%, 87.3%) */
+    --note-lime: 80.9 88.5% 79.6%; /* hsl(80.9, 88.5%, 79.6%) */
+
+    --warning: 48 96.6% 76.7%; /* hsl(48, 96.6%, 76.7%) */
+    --warning-foreground: 240 6% 10%; /* hsl(240, 6%, 10%) */
+    --warning-text: 0 0% 100%; /* hsl(0, 0%, 100%) */
+
+    --error-red: 0, 86%, 97%; /*hsla(0, 86%, 97%)*/
+    --error-red-border: 0, 96%, 89%; /*hsla(0,96%,89%)*/
+
+    --code-background: 240 6% 10%;
+    --code-description-background: 240 6% 10%;
+    --code-foreground: 240 6% 90%;
+    --placeholder: 240 5% 64.9%;
+    --hard-zinc: 240 5.2% 33.9%;
+    --smooth-red: 0 93.3% 94.1%;
+    /* --radius now comes from `design/shared-tokens.css` (8px, in px rather
+       than rem — see that file for why). */
+
+    --datatype-pink: 333.3 71.4% 50.6%;
+    --datatype-pink-foreground: 325.7 77.8% 94.7%;
+
+    --datatype-rose: 346.8 77.2% 49.8%;
+    --datatype-rose-foreground: 355.6 100% 94.7%;
+
+    --datatype-yellow: 40.6 96.1% 40.4%;
+    --datatype-yellow-foreground: 54.9 96.7% 88%;
+
+    --datatype-blue: 221.2 83.2% 53.3%;
+    --datatype-blue-foreground: 214.3 94.6% 92.7%;
+
+    --datatype-gray: 215 13.8% 34.1%;
+    --datatype-gray-foreground: 220 14.3% 95.9%;
+
+    --datatype-lime: 84.8 85.2% 34.5%;
+    --datatype-lime-foreground: 79.6 89.1% 89.2%;
+
+    --datatype-red: 0 72.2% 50.6%;
+    --datatype-red-foreground: 0 93.3% 94.1%;
+
+    --datatype-violet: 262.1 83.3% 57.8%;
+    --datatype-violet-foreground: 251.4 91.3% 95.5%;
+
+    --datatype-emerald: 161.4 93.5% 30.4%;
+    --datatype-emerald-foreground: 149.3 80.4% 90%;
+
+    --datatype-fuchsia: 293.4 69.5% 48.8%;
+    --datatype-fuchsia-foreground: 287 100% 95.5%;
+
+    --datatype-purple: 271.5 81.3% 55.9%;
+    --datatype-purple-foreground: 268.7 100% 95.5%;
+
+    --datatype-cyan: 191.6 91.4% 36.5%;
+    --datatype-cyan-foreground: 185.1 95.9% 90.4%;
+
+    --datatype-indigo: 243.4 75.4% 58.6%;
+    --datatype-indigo-foreground: 226.5 100% 93.9%;
+
+    --datatype-orange: 20.5 90.2% 48.2%;
+    --datatype-orange-foreground: 34.3 100% 91.8%;
+
+    --node-ring: 240 6% 90%;
+
+    --neon-fuschia: 340 100% 60%; /* hsl(340, 100%, 60%) */
+    --digital-orchid: 295 100% 75%; /* hsl(295, 100%, 75%) */
+    --plasma-purple: 262 97% 57%; /* hsl(262, 97%, 57%) */
+    --electric-blue: 248 99% 53%; /* hsl(248, 99%, 53%) */
+    --holo-frost: 186 98% 80%; /* hsl(186, 98%, 80%) */
+    --terminal-green: 129 98% 80%; /* hsl(129, 98%, 80%) */
+    --cosmic-void: 258 95% 16%; /* hsl(258, 95%, 16%) */
+
+    --tool-mode-gradient-1: #f480ff;
+    --tool-mode-gradient-2: #ff3276;
+
+    --slider-input-border: #d4d4d8;
+
+    --zinc-foreground: 240 5.9% 90%;
+
+    --accent-amber: 48, 96%, 89%;
+    --accent-amber-foreground: 26 90.5% 37.1%;
+    --red-foreground: 0 90.6% 70.8%;
+    --indigo-foreground: 243.7 54.5% 41.4%;
+
+    /* The primary button and the SSO button. `#D04A02` clears WCAG AA on
+       white at 4.50:1; hover is the derived `#B03E02` at 5.94:1, because
+       4.50:1 is not a margin to rely on at 12px. Disabled is `brand-300`
+       rather than a desaturated grey, so a disabled primary still reads as
+       the primary action a person is not yet allowed to take. */
+    --button-primary: #d04a02;
+    --button-primary-foreground: #ffffff;
+
+    --button-primary-hover: #b03e02;
+    --button-primary-disabled: #f9a973;
+
+    --tabs-label: #ffffff;
+    --login-sso-button-bg: #d04a02;
+    --login-sso-button-hover: #b03e02;
+    --login-sso-button-disabled: #f9a973;
+    --login-sso-button-foreground: #ffffff;
+  }
+
+  /* DECO-14 · PWC_THEME — now the only theme.
+   *
+   * The flag existed so the restyle could be turned on without a deploy: with
+   * `data-brand` unset, `:root` kept `#D04A02` and AgentCore rendered exactly
+   * as it always had. The convergence has landed — `:root` above IS the PwC
+   * palette — so the selector is kept only so that any deployment still
+   * setting the attribute continues to resolve, and it now asserts the same
+   * value rather than a different one.
+   *
+   * `ENABLE_PWC_THEME` in customization/feature-flags.ts still sets the
+   * attribute. Leaving both in place means a rollback is a value change here
+   * rather than a hunt through 1,244 files. */
+  :root[data-brand="pwc"] {
+    --brand-red: #d04a02;
+  }
+
+  /* THE DARK RAMP IS A RAMP, NOT AN INVERSION.
+   *
+   * `--primary` used to flip from black to white here, which was coherent
+   * when the primary was a neutral. It is not once the primary is the brand:
+   * a brand colour that disappears in one theme is not a brand colour, and
+   * the two themes stopped being the same product. It now lightens to
+   * `brand-400` (#F47B3C), which still clears AA against the dark surface.
+   *
+   * The neutrals move from Tailwind's 240-hue zinc to the shared ink ramp, so
+   * a screen in dark mode is the same product as the shell and ContextLayer
+   * rather than a differently-cool one. */
+  .dark {
+    --foreground: 0 0% 100%; /* hsl(0, 0%, 100%) */
+    --background: 218 17% 9%; /* #14171C  ink-900 */
+    --muted: 218 14% 16%; /* #23272E  ink-800 */
+    --muted-foreground: 214 9% 72%; /* #BDC2C9  ink-300 — AA on ink-900 */
+    --card: 218 14% 13%;
+    --card-foreground: 0 0% 100%; /* hsl(0, 0%, 100%) */
+    --popover: 218 14% 13%;
+    --popover-foreground: 0 0% 100%; /* hsl(0, 0%, 100%) */
+    --border: 218 11% 26%;
+    --input: 218 11% 32%;
+    --primary-foreground: 218 17% 9%; /* ink-900, for text ON the brand */
+    --primary: 21 89% 60%; /* #F47B3C  brand-400 — still the brand */
+    --secondary: 218 17% 9%;
+    --secondary-foreground: 214 9% 88%; /* ink-200 */
+    --accent: 218 14% 16%; /* ink-800 */
+    --accent-foreground: 0 0% 100%; /* hsl(0, 0%, 100%) */
+    --destructive: 5 78% 58%; /* #C42618 lifted for the dark surface */
+    --destructive-foreground: 0 0% 100%; /* hsl(0, 0%, 100%) */
+    --ring: 21 89% 60%; /* focus stays brand-coloured in both themes */
+    --primary-hover: 21 89% 68%;
+    --secondary-hover: 218 14% 16%;
+    --placeholder-foreground: 214 7% 55%;
+    --canvas: 218 17% 7%;
+    --canvas-dot: 218 11% 26%;
+
+    --accent-emerald: 164 86% 16%; /* hsl(164, 86%, 16%) */
+    --accent-emerald-foreground: 158 64% 52%; /* hsl(158, 64%, 52%) */
+    --accent-emerald-hover: 163.1 88.1% 19.8%; /* hsl(163.1, 88.1%, 19.8%) */
+    --accent-indigo: 242 25% 34%; /* hsl(242, 25%, 34%) */
+    --accent-indigo-foreground: 234 89% 74%; /* hsl(234, 89%, 74%) */
+    --accent-pink: 336, 69%, 30%; /* hsl(336, 69%, 30%) */
+    --accent-pink-foreground: 329 86% 70%; /* hsl(329, 86%, 70%) */
+    --accent-purple-foreground: 270, 95%, 75%;
+    --accent-red-foreground: 0 91% 71%; /* hsl(0, 91%, 71%) */
+    --tooltip: 0 0% 100%; /* hsl(0, 0%, 100%) */
+
+    --jse-theme-color: hsl(240, 4%, 16%) !important;
+    --jse-theme-color-highlight: hsl(240, 4%, 16%);
+    --jse-panel-background: hsl(240, 4%, 16%);
+    --jse-menu-color: hsl(240, 5%, 26%);
+
+    --jse-main-border: hsl(240, 5%, 26%);
+    --jse-background-color: hsl(240, 4%, 16%);
+    --jse-text-color: hsl(0, 0%, 100%);
+    --jse-selection-background-color: hsl(240, 5%, 65%, 0.2);
+    --jse-selection-background-inactive-color: hsl(240, 5%, 65%, 0.15);
+    --jse-hover-background-color: hsl(240, 4%, 16%);
+    --jse-active-line-background-color: hsl(240, 4%, 16%);
+    --jse-search-match-background-color: hsl(240, 4%, 16%);
+    --jse-search-match-color: hsl(234, 89%, 74%);
+    --jse-text-readonly: hsl(240, 5%, 65%);
+    --jse-error-color: hsl(0, 84%, 60%);
+    --jse-warning-color: hsl(45, 97%, 65%);
+    --jse-info-color: hsl(221, 83%, 53%);
+    --jse-success-color: hsl(142, 76%, 36%);
+
+    --jse-theme: dark;
+    --jse-text-color-inverse: #4d4d4d;
+    --jse-modal-background: #2f2f2f;
+    --jse-modal-overlay-background: rgba(0, 0, 0, 0.5);
+    --jse-modal-code-background: #2f2f2f;
+    --jse-tooltip-color: var(--jse-text-color);
+    --jse-tooltip-background: #4b4b4b;
+    --jse-tooltip-border: 1px solid #737373;
+    --jse-tooltip-action-button-color: inherit;
+    --jse-tooltip-action-button-background: #737373;
+    --jse-panel-background-border: 1px solid #464646;
+    --jse-panel-color: var(--jse-text-color);
+    --jse-panel-color-readonly: #737373;
+    --jse-panel-border: 1px solid #3c3c3c;
+    --jse-panel-button-color-highlight: #e5e5e5;
+    --jse-panel-button-background-highlight: #464646;
+    --jse-navigation-bar-background: #656565;
+    --jse-navigation-bar-background-highlight: #7e7e7e;
+    --jse-navigation-bar-dropdown-color: var(--jse-text-color);
+    --jse-context-menu-background: #4b4b4b;
+    --jse-context-menu-background-highlight: #595959;
+    --jse-context-menu-separator-color: #595959;
+    --jse-context-menu-color: var(--jse-text-color);
+    --jse-context-menu-pointer-background: #737373;
+    --jse-context-menu-pointer-background-highlight: #818181;
+    --jse-context-menu-pointer-color: var(--jse-context-menu-color);
+    --jse-key-color: #9cdcfe;
+    --jse-value-color: var(--jse-text-color);
+    --jse-value-color-number: #b5cea8;
+    --jse-value-color-boolean: #569cd6;
+    --jse-value-color-null: #569cd6;
+    --jse-value-color-string: #ce9178;
+    --jse-value-color-url: #ce9178;
+    --jse-delimiter-color: #949494;
+    --jse-edit-outline: 2px solid var(--jse-text-color);
+    --jse-search-match-background-color: #343434;
+    --jse-collapsed-items-background-color: #333333;
+    --jse-collapsed-items-selected-background-color: #565656;
+    --jse-collapsed-items-link-color: #b2b2b2;
+    --jse-collapsed-items-link-color-highlight: #ec8477;
+    --jse-search-match-color: #724c27;
+    --jse-search-match-outline: 1px solid #966535;
+    --jse-search-match-active-color: #9f6c39;
+    --jse-search-match-active-outline: 1px solid #bb7f43;
+    --jse-tag-background: #444444;
+    --jse-tag-color: #bdbdbd;
+    --jse-table-header-background: #333333;
+    --jse-table-header-background-highlight: #424242;
+    --jse-table-row-odd-background: rgba(255, 255, 255, 0.1);
+    --jse-input-background: #3d3d3d;
+    --jse-input-border: var(--jse-main-border);
+    --jse-button-background: #808080;
+    --jse-button-background-highlight: #7a7a7a;
+    --jse-button-color: #e0e0e0;
+    --jse-button-secondary-background: #494949;
+    --jse-button-secondary-background-highlight: #5d5d5d;
+    --jse-button-secondary-background-disabled: #9d9d9d;
+    --jse-button-secondary-color: var(--jse-text-color);
+    --jse-a-color: #55abff;
+    --jse-a-color-highlight: #4387c9;
+    --jse-svelte-select-background: #3d3d3d;
+    --jse-svelte-select-border: 1px solid #4f4f4f;
+    --list-background: #3d3d3d;
+    --item-hover-bg: #505050;
+    --multi-item-bg: #5b5b5b;
+    --input-color: #d4d4d4;
+    --multi-clear-bg: #8a8a8a;
+    --multi-item-clear-icon-color: #d4d4d4;
+    --multi-item-outline: 1px solid #696969;
+    --list-shadow: 0 2px 8px 0 rgba(0, 0, 0, 0.4);
+    --jse-color-picker-background: #656565;
+    --jse-color-picker-border-box-shadow: #8c8c8c 0 0 0 1px;
+
+    --tooltip-foreground: 0 0% 0%; /* hsl(0, 0%, 0%) */
+    --error-red: 0, 75%, 15%; /*hsla(0, 75%, 15%)*/
+    --error-red-border: 0, 70%, 35%; /*hsla(0,70%,35%)*/
+
+    --note-amber: 45.9 96.7% 64.5%; /* hsl(45.9, 96.7%, 64.5%) */
+    --note-neutral: 240 4.9% 83.9%; /* hsl(240, 4.9%, 83.9%) */
+    --note-rose: 352.6 95.7% 81.8%; /* hsl(352.6, 95.7%, 81.8%) */
+    --note-blue: 211.7 96.4% 78.4%; /* hsl(211.7, 96.4%, 78.4%) */
+    --note-lime: 82 84.5% 67.1%; /* hsl(82, 84.5%, 67.1%) */
+
+    --warning: 45.9 96.7% 64.5%; /* hsl(45.9, 96.7%, 64.5%) */
+    --warning-foreground: 240 6% 10%; /* hsl(240, 6%, 10%) */
+    --warning-text: 0 0% 100%; /* hsl(0, 0%, 100%) */
+
+    --node-selected: 21 89% 60%; /* #F47B3C  brand-400 — selection, not type */
+
+    --ice: #60a5fa;
+    --hover: #23272e; /* ink-800 — the row/menu hover wash */
+    --disabled-run: #6366f1;
+    --selected: #f47b3c;
+    --discord-color: #5765f2;
+
+    --filter-foreground: #eef2ff;
+    --filter-background: #4e46e599;
+
+    --round-btn-shadow: #00000063;
+
+    --success-background: #022c22;
+    --success-foreground: #ecfdf5;
+
+    --error-foreground: #fef2f2;
+    --error-background: #450a0a;
+    --error: #991b1b;
+
+    --info-foreground: #eff6ff;
+    --info-background: #172554;
+
+    --high-indigo: #4338ca;
+    --medium-indigo: #6366f1;
+    --low-indigo: #e0e7ff;
+
+    --component-icon: #c35f85;
+    --agent-icon: #2467e4;
+
+    --build-trigger: #dc735b;
+    --chat-trigger: #5c8be1;
+    --chat-trigger-disabled: #2d3b54;
+    --status-red: #ef4444;
+    --status-yellow: #eab308;
+    --chat-send: #ffffff;
+    --status-green: #4ade80;
+    --status-blue: #2563eb;
+    --connection: #6d6c6c;
+    --code-background: 240 6% 10%;
+    --code-description-background: 0 0% 0%;
+    --code-foreground: 240 6% 90%;
+
+    --beta-background: rgb(37 99 235);
+    --beta-foreground: rgb(219 234 254);
+    --beta-foreground-soft: rgb(219 234 254);
+
+    --chat-bot-icon: #235d70;
+    --chat-user-icon: #4f3d6e;
+
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+    --placeholder: 240 5% 64.9%;
+    --hard-zinc: 240 5.2% 33.9%;
+    --smooth-red: 0 74.7% 15.5%;
+
+    --datatype-pink: 327.4 87.1% 81.8%;
+    --datatype-pink-foreground: 333.3 71.4% 50.6%;
+
+    --datatype-rose: 352.6 95.7% 81.8%;
+    --datatype-rose-foreground: 346.8 77.2% 49.8%;
+
+    --datatype-yellow: 50.4 97.8% 63.5%;
+    --datatype-yellow-foreground: 40.6 96.1% 40.4%;
+
+    --datatype-blue: 211.7 96.4% 78.4%;
+    --datatype-blue-foreground: 221.2 83.2% 53.3%;
+
+    --datatype-gray: 216 12.2% 83.9%;
+    --datatype-gray-foreground: 215 13.8% 34.1%;
+
+    --datatype-lime: 82 84.5% 67.1%;
+    --datatype-lime-foreground: 84.8 85.2% 34.5%;
+
+    --datatype-red: 0 93.5% 81.8%;
+    --datatype-red-foreground: 0 72.2% 50.6%;
+
+    --datatype-violet: 252.5 94.7% 85.1%;
+    --datatype-violet-foreground: 262.1 83.3% 57.8%;
+
+    --datatype-emerald: 156.2 71.6% 66.9%;
+    --datatype-emerald-foreground: 161.4 93.5% 30.4%;
+
+    --datatype-fuchsia: 291.1 93.1% 82.9%;
+    --datatype-fuchsia-foreground: 293.4 69.5% 48.8%;
+
+    --datatype-purple: 268.6 100% 91.8%;
+    --datatype-purple-foreground: 272.1 71.7% 47.1%;
+
+    --datatype-cyan: 187 92.4% 69%;
+    --datatype-cyan-foreground: 191.6 91.4% 36.5%;
+
+    --datatype-indigo: 229.7 93.5% 81.8%;
+    --datatype-indigo-foreground: 243.4 75.4% 58.6%;
+
+    --datatype-orange: 20.5 90.2% 48.2%;
+    --datatype-orange-foreground: 30.7 97.2% 72.4%;
+
+    --node-ring: 240 6% 90%;
+
+    --slider-input-border: #d4d4d8;
+
+    --zinc-foreground: 240 5.2% 33.9%;
+
+    --accent-amber: 22, 78%, 26%;
+    --accent-amber-foreground: 45.9 96.7% 64.5%;
+    --red-foreground: 0 72.2% 50.6%;
+    --indigo-foreground: 234.5 89.5% 73.9%;
+
+    /* The primary was `white` here, which made the most important control on
+       every dark screen the one thing with no brand on it. Same ramp as
+       `--primary` above: brand-400, lifted so it clears AA on ink-900. */
+    --button-primary: #f47b3c;
+    --button-primary-foreground: #14171c;
+
+    --button-primary-hover: #f9a973;
+    --button-primary-disabled: #8f3202;
+
+    --tabs-label: #ffffff;
+    --login-sso-button-bg: #f47b3c;
+    --login-sso-button-hover: #f9a973;
+    --login-sso-button-disabled: #8f3202;
+    --login-sso-button-foreground: #14171c;
+  }
+}

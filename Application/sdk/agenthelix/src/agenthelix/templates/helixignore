@@ -1,0 +1,8 @@
+# Files `helix deploy` never uploads, in addition to the built-in defaults:
+#   .git/ node_modules/ .venv/ venv/ __pycache__/ *.pyc .next/ .helix/ .env .env.* (except .env.example)
+# Same syntax as .gitignore (simplified). Add large data, local outputs and editor files here.
+
+*.log
+.idea/
+.vscode/
+coverage/

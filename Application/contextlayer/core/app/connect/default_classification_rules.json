@@ -1,0 +1,314 @@
+{
+  "ruleset_key": "helix.generic-signals",
+  "version": "1.0.0",
+  "title": "Generic signal pack",
+  "provenance": "builtin",
+  "description": "A starting ruleset an administrator may import into a tenant. It is DATA, not code: nothing in Helix loads it on its own, and every row it creates is an ordinary tenant rule afterwards - editable, disableable, deletable.",
+  "notes": [
+    "This pack assigns NO domain. A domain vocabulary is the customer's organisational language, and a shipped default here would be exactly the hardcoded guess the classification engine exists to remove. Domain rules are written by the tenant or not at all.",
+    "This pack declares NO naming prefixes. A prefix convention is per-estate; Helix either uses one the tenant configured, infers one that more than 60% of discovered objects actually carry, or strips nothing.",
+    "Every pattern matches a signal that exists in every dataset - a column name, a declared type, the shape of a sampled value, cardinality. None of them names an industry, a department, or a business process.",
+    "confidence is the PACK AUTHOR's confidence, not a measurement. It is carried into the suggestion untouched so a steward can weigh it, and it should be re-tuned once the tenant has confirmed or rejected a few hundred suggestions.",
+    "Sensitivity here is a SUGGESTION written to a discovered object for steward confirmation. Nothing in this file changes the meaning of a concept."
+  ],
+  "rules": [
+    {
+      "label": "Credential material by column name",
+      "match_kind": "column_name_regex",
+      "pattern": "(^|_)(password|passwd|pwd|secret|api_?key|access_?key|private_?key|client_?secret|session_?token|credential)(_|$)",
+      "assigns_sensitivity": "confidential",
+      "assigns_tags": [
+        "credential"
+      ],
+      "confidence": 0.95,
+      "priority": 1,
+      "rationale": "A column holding credential material is the one case where a wrong-but-cautious label costs nothing and a missed one is a breach, so it runs first."
+    },
+    {
+      "label": "Email address by sampled value shape",
+      "match_kind": "value_regex",
+      "pattern": "^[^@\\s]+@[^@\\s]+\\.[A-Za-z]{2,}$",
+      "assigns_sensitivity": "pii",
+      "assigns_tags": [
+        "pii_category:email"
+      ],
+      "confidence": 0.95,
+      "priority": 5,
+      "min_match_fraction": 0.6,
+      "rationale": "The values are what the column IS, whatever it was named. Requires most sampled values to match, because one address in a free-text note is not an email column."
+    },
+    {
+      "label": "Special-category attribute by column name",
+      "match_kind": "column_name_regex",
+      "pattern": "(^|_)(diagnosis|icd_?10|medical|health_?condition|blood_?group|disability|religion|ethnicity|race|sexual_?orientation|trade_?union|biometric|fingerprint|genetic)(_|$)",
+      "assigns_sensitivity": "pii",
+      "assigns_tags": [
+        "special_category"
+      ],
+      "confidence": 0.85,
+      "priority": 6,
+      "rationale": "Special-category data under GDPR Art. 9 and equivalents. Mislabelling one of these downward is the most expensive classification error available."
+    },
+    {
+      "label": "Government or national identifier by column name",
+      "match_kind": "column_name_regex",
+      "pattern": "(^|_)(ssn|sin|nino|aadhaar|aadhar|passport|tax_?id|national_?id|voter_?id|driver_?s?_?licen[cs]e)(_|$)",
+      "assigns_sensitivity": "pii",
+      "assigns_tags": [
+        "pii_category:government_id"
+      ],
+      "confidence": 0.9,
+      "priority": 8
+    },
+    {
+      "label": "Payment card by column name",
+      "match_kind": "column_name_regex",
+      "pattern": "(^|_)(card_?number|credit_?card|debit_?card|cardholder|cvv|cvc|card_?expiry)(_|$)",
+      "assigns_sensitivity": "pii",
+      "assigns_tags": [
+        "pii_category:payment_card"
+      ],
+      "confidence": 0.9,
+      "priority": 9
+    },
+    {
+      "label": "Email address by column name",
+      "match_kind": "column_name_regex",
+      "pattern": "(^|_)e?mail(_|$)|e?mail_?address",
+      "assigns_sensitivity": "pii",
+      "assigns_tags": [
+        "pii_category:email"
+      ],
+      "confidence": 0.9,
+      "priority": 10
+    },
+    {
+      "label": "Date of birth by column name",
+      "match_kind": "column_name_regex",
+      "pattern": "(^|_)dob(_|$)|date_?of_?birth|birth_?date",
+      "assigns_sensitivity": "pii",
+      "assigns_tags": [
+        "pii_category:date_of_birth"
+      ],
+      "confidence": 0.9,
+      "priority": 11
+    },
+    {
+      "label": "Telephone number by column name",
+      "match_kind": "column_name_regex",
+      "pattern": "(^|_)(phone|mobile|msisdn|telephone|fax)(_|$)|contact_?number",
+      "assigns_sensitivity": "pii",
+      "assigns_tags": [
+        "pii_category:phone"
+      ],
+      "confidence": 0.85,
+      "priority": 12
+    },
+    {
+      "label": "Bank account by sampled value shape",
+      "match_kind": "value_regex",
+      "pattern": "^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$",
+      "assigns_sensitivity": "confidential",
+      "assigns_tags": [
+        "pii_category:bank_account"
+      ],
+      "confidence": 0.9,
+      "priority": 14,
+      "min_match_fraction": 0.7,
+      "rationale": "The IBAN shape. Structural, jurisdiction-independent, and unmistakable at volume."
+    },
+    {
+      "label": "Bank account identifier by column name",
+      "match_kind": "column_name_regex",
+      "pattern": "(^|_)(iban|bic|swift|sort_?code|ifsc|routing_?number|account_?number|bank_?account)(_|$)",
+      "assigns_sensitivity": "confidential",
+      "assigns_tags": [
+        "pii_category:bank_account"
+      ],
+      "confidence": 0.85,
+      "priority": 15
+    },
+    {
+      "label": "Personal name by column name",
+      "match_kind": "column_name_regex",
+      "pattern": "(^|_)(first|last|middle|given|family|full|maiden)_?name(_|$)|(^|_)surname(_|$)",
+      "assigns_sensitivity": "pii",
+      "assigns_tags": [
+        "pii_category:name"
+      ],
+      "confidence": 0.75,
+      "priority": 20,
+      "rationale": "Deliberately below 0.8: 'name' alone is also what a product, a server and a department have."
+    },
+    {
+      "label": "Postal address by column name",
+      "match_kind": "column_name_regex",
+      "pattern": "address_?line|street_?address|(^|_)(postcode|post_?code|zip_?code|postal_?code|pin_?code)(_|$)",
+      "assigns_sensitivity": "pii",
+      "assigns_tags": [
+        "pii_category:address"
+      ],
+      "confidence": 0.7,
+      "priority": 22
+    },
+    {
+      "label": "Person-level monetary amount by column name",
+      "match_kind": "column_name_regex",
+      "pattern": "(^|_)(salary|wage|payroll|remuneration|compensation|bonus|commission|net_?pay|gross_?pay)(_|$)",
+      "assigns_sensitivity": "confidential",
+      "assigns_tags": [
+        "monetary_person_level"
+      ],
+      "confidence": 0.7,
+      "priority": 25,
+      "rationale": "An amount attached to an individual is restricted in most jurisdictions regardless of which part of the business owns the table. This is a column-name signal, not a statement about any department: disable or reword it if your estate uses these words for something else."
+    },
+    {
+      "label": "Network or device identifier by column name",
+      "match_kind": "column_name_regex",
+      "pattern": "(^|_)(ip_?address|ipv4|ipv6|mac_?address|device_?id|imei|advertising_?id)(_|$)",
+      "assigns_tags": [
+        "pii_category:network_identifier"
+      ],
+      "confidence": 0.6,
+      "priority": 30,
+      "rationale": "Tags only. Whether a device identifier is personal data depends on whether it is linkable to a person in this estate, which is a question for the steward and not for a regex."
+    },
+    {
+      "label": "IPv4 address by sampled value shape",
+      "match_kind": "value_regex",
+      "pattern": "^((25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])\\.){3}(25[0-5]|2[0-4][0-9]|1[0-9][0-9]|[1-9]?[0-9])$",
+      "assigns_tags": [
+        "pii_category:network_identifier"
+      ],
+      "confidence": 0.7,
+      "priority": 32,
+      "min_match_fraction": 0.8
+    },
+    {
+      "label": "Payment card by sampled value shape",
+      "match_kind": "value_regex",
+      "pattern": "^(?:[0-9][ -]?){12,18}[0-9]$",
+      "assigns_tags": [
+        "pii_category:payment_card"
+      ],
+      "confidence": 0.5,
+      "priority": 34,
+      "min_match_fraction": 0.8,
+      "rationale": "Held at 0.5 on purpose: a long run of digits is also how plenty of estates write an internal reference. It tags for review rather than asserting a sensitivity on its own."
+    },
+    {
+      "label": "Geolocation by column name",
+      "match_kind": "column_name_regex",
+      "pattern": "(^|_)(latitude|longitude|lat|lng|lon|geo_?location|geohash)(_|$)",
+      "assigns_tags": [
+        "pii_category:geolocation"
+      ],
+      "confidence": 0.55,
+      "priority": 36
+    },
+    {
+      "label": "Free-text column by declared type",
+      "match_kind": "column_type",
+      "pattern": "(^|[^a-z])(text|clob|longtext|ntext)([^a-z]|$)|(var)?char\\s*\\(\\s*max\\s*\\)",
+      "assigns_tags": [
+        "free_text"
+      ],
+      "confidence": 0.6,
+      "priority": 60,
+      "rationale": "Unbounded text can contain anything, including everything else in this pack. Tagged so a steward decides whether it needs sampling, never labelled by the type alone."
+    },
+    {
+      "label": "Binary payload by declared type",
+      "match_kind": "column_type",
+      "pattern": "bytea|blob|binary|image",
+      "assigns_tags": [
+        "opaque_binary"
+      ],
+      "confidence": 0.5,
+      "priority": 62,
+      "rationale": "Content that no name-based or value-based rule can see into. Worth surfacing precisely because classification cannot reach it."
+    },
+    {
+      "label": "Low-cardinality column is an enumeration",
+      "match_kind": "cardinality",
+      "pattern": "distinct <= 12",
+      "assigns_tags": [
+        "categorical_candidate"
+      ],
+      "confidence": 0.6,
+      "priority": 70,
+      "rationale": "This replaces the hardcoded name list ('status', 'stage', 'category', ...) the POC used to guess at enumerations. Cardinality is the property that list was approximating, and unlike the list it holds in every language and every schema."
+    },
+    {
+      "label": "Near-unique column is an identifier",
+      "match_kind": "cardinality",
+      "pattern": "distinct_ratio >= 0.98",
+      "assigns_tags": [
+        "identifier_candidate"
+      ],
+      "confidence": 0.6,
+      "priority": 72,
+      "rationale": "A near-unique column is a key candidate, which matters for join inference and for knowing that masking it destroys the row's identity."
+    },
+    {
+      "label": "Mostly-empty column",
+      "match_kind": "cardinality",
+      "pattern": "null_fraction >= 0.9",
+      "assigns_tags": [
+        "sparse"
+      ],
+      "confidence": 0.6,
+      "priority": 74,
+      "rationale": "A column that is 90% null is usually either deprecated or conditional, and both are facts a steward wants before anything is built on it."
+    },
+    {
+      "label": "Anything carrying a PII category is personal data",
+      "match_kind": "tag",
+      "pattern": "^pii_category:",
+      "assigns_sensitivity": "pii",
+      "confidence": 0.7,
+      "priority": 90,
+      "rationale": "Composition, so the value-shape rules above can tag a category without each of them re-stating a sensitivity. It runs last, so any explicit sensitivity from a higher-priority rule stands and this one is recorded as evidence that did not apply."
+    },
+    {
+      "label": "FHIR clinical resource types are PHI",
+      "match_kind": "object_name_regex",
+      "pattern": "^(Patient|Person|RelatedPerson|Observation|Condition|Encounter|Procedure|MedicationRequest|MedicationStatement|AllergyIntolerance|Immunization|DiagnosticReport|DocumentReference|CarePlan|Appointment|Claim|ExplanationOfBenefit|Coverage)$",
+      "assigns_sensitivity": "pii",
+      "assigns_tags": [
+        "phi",
+        "fhir"
+      ],
+      "confidence": 0.95,
+      "priority": 2,
+      "rationale": "A FHIR resource type is standardised, so the TYPE is the classification and no value has to be inspected to reach it. This matters because the only names available at FHIR discovery are search parameters - _lastUpdated, _count, id - none of which look like PII to a column-name rule. Without this, Patient is classified as unremarkable at first contact with the most sensitive object in a clinical estate. Anchored, so PatientSurveyTemplate is not swept in."
+    },
+    {
+      "label": "FHIR practitioner types identify a person",
+      "match_kind": "object_name_regex",
+      "pattern": "^(Practitioner|PractitionerRole)$",
+      "assigns_sensitivity": "pii",
+      "assigns_tags": [
+        "fhir",
+        "workforce"
+      ],
+      "confidence": 0.85,
+      "priority": 3,
+      "rationale": "A practitioner is an identified person and their registration number is a personal identifier, not a reference code."
+    },
+    {
+      "label": "FHIR reference and directory types are not personal",
+      "match_kind": "object_name_regex",
+      "pattern": "^(Organization|Location|HealthcareService|Endpoint|CodeSystem|ValueSet|StructureDefinition|CapabilityStatement)$",
+      "assigns_sensitivity": "internal",
+      "assigns_tags": [
+        "fhir",
+        "reference_data"
+      ],
+      "confidence": 0.8,
+      "priority": 4,
+      "rationale": "Organisational and terminology resources describe the provider network, not a patient. Labelling them PHI would make the PHI label meaningless through overuse."
+    }
+  ]
+}

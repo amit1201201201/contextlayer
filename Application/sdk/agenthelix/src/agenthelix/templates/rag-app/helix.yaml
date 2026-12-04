@@ -1,0 +1,22 @@
+# helix.yaml - what Agent Helix runs for this app. Run `helix schema` for every setting.
+# A question-answering app over one of your organisation's knowledge bases: guardrail, search, grounded answer.
+name: __APP__
+auth: platform-sso            # sign-in in front of the app; use 'none' for a public API
+
+services:
+  api:
+    path: api
+    route: /
+    port: 8000
+    health: /health
+    env:
+      LOG_LEVEL: info
+      HELIX_MODEL: gpt-6.1-sol              # any chat model `helix catalog models` lists for you
+      RAG_KNOWLEDGE_BASE: hr/handbook       # the knowledge base to answer from (`helix catalog knowledge-bases`)
+      RAG_GUARDRAIL: ""                     # a guardrail to check questions and answers with, or empty for none
+
+# The knowledge base must be bound: `helix bind knowledge-base hr/handbook --embedding text-embedding-3-large`
+# writes it here, and `helix deploy` binds it.
+# uses:
+#   knowledge_bases:
+#     hr/handbook: {embedding: text-embedding-3-large}

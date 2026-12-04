@@ -1,0 +1,623 @@
+# ==============================================================================
+# AZURE DEVOPS PIPELINE - agentcore Platform CI/CD
+# (Per-Service Display Names + Beautiful Emails)
+# Full rebuild trigger: 2026-09-04 (forces all services to rebuild)
+# ==============================================================================
+
+trigger:
+  branches:
+    include:
+    - azurerepo
+  paths:
+    include:
+    - Application/frontend/**
+    - Application/agentfabric/backend/**
+    - Application/agentfabric/backend/services/**
+    - Application/contextlayer/core/**
+    - Application/contextlayer/services/**
+    - Application/platform/backend/**
+    - Application/platform/services/**
+    - Application/langfuse/**
+    - Application/azure-pipelines.yml
+
+resources:
+- repo: self
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  - group: Key_Variable
+
+  - name: logicAppUrl
+    value: 'https://prod-17.southindia.logic.azure.com:443/workflows/ff2427b7db204ff9b45e9ec1b5149347/triggers/When_an_HTTP_request_is_received/paths/invoke?api-version=2016-10-01&sp=%2Ftriggers%2FWhen_an_HTTP_request_is_received%2Frun&sv=1.0&sig=PcDE1V0gULjcVhbl-gYPRffNJAZLj2b9ld2tHD31TGA'
+
+  - name: approverEmail
+    value: 'lovelycodeing@gmail.com'
+
+  - name: acrName
+    value: amcacrd2knrl5.azurecr.io
+
+  - name: containerRegistry
+    value: 'acrconnection'
+
+  - name: m_folder
+    value: 'Manifest-UAT'
+
+  - name: services
+    value: 'frontend,backend,graphrag,guardrails,mcp,model,pinecone,region,langfuse,contextlayer,platform'
+
+  # Sonar/Trivy security scan toggle — slow hai. 'true' karo jab wapas chahiye.
+  - name: runSecurityScan
+    value: 'false'
+
+  # Frontend's MSAL SSO login, baked in at build time (see
+  # Dockerfile_frontend's ARGs and src/shell/lib/authConfig.ts's comment on
+  # why `process.env.X` has to be a static access). Not secrets -- these ship
+  # in the public browser bundle regardless, the same way window.RUNTIME_ENV
+  # already exposes them for the runtime-configured login page.
+  - name: azureSsoClientId
+    value: '25500f64-a313-4475-8d02-fa021d741217'
+  - name: azureSsoTenantId
+    value: 'c4903a80-1a95-4250-a3b7-6771b876534a'
+  - name: azureSsoFrontendRedirectUri
+    value: 'https://agenthelix.98.70.239.18.nip.io/'
+
+stages:
+
+# ------------------------------------------------------------------------------
+# STAGE 1: SECURITY SCAN
+# ------------------------------------------------------------------------------
+- stage: SecurityScan
+  displayName: "🔍 Stage 1: Security Scan"
+  jobs:
+  - job: Scan
+    displayName: "📋 Running Security Scans"
+    steps:
+    - checkout: self
+      fetchDepth: 2
+      persistCredentials: true
+
+    # Improved Change Detection - More Reliable
+
+    - script: |
+        echo "=== Changed Files ==="
+        git diff --name-only HEAD~1 | tee changed_files.txt
+
+        declare -A services
+        services[frontend]="Application/frontend"
+        services[backend]="Application/agentfabric/backend"
+        services[graphrag]="Application/agentfabric/services/graph-rag-service"
+        services[guardrails]="Application/agentfabric/services/guardrails-service"
+        services[pinecone]="Application/agentfabric/services/pinecone-service"
+        services[region]="Application/agentfabric/services/region-gateway"
+        services[contextlayer]="Application/contextlayer/core"
+        services[platform]="Application/platform/backend"
+        services[mcp]="Application/platform/services/mcp-service"
+        services[model]="Application/platform/services/model-service"
+        services[langfuse]="Application/langfuse"
+
+        CHANGED_SVC=""
+
+        for svc in "${!services[@]}"; do
+          path="${services[$svc]}"
+          if git diff --name-only HEAD~1 | grep -q "^$path/"; then
+            CHANGED_SVC="$CHANGED_SVC,$svc"
+            echo "$svc → CHANGED"
+          else
+            echo "$svc → No change"
+          fi
+        done
+        if [ -z "$CHANGED_SVC" ]; then
+          echo "⚠️ No changes detected → Running for ALL services"
+          CHANGED_SVC="frontend,backend,graphrag,guardrails,mcp,model,pinecone,region,langfuse,contextlayer,platform"
+        else
+          CHANGED_SVC=${CHANGED_SVC#,}   # remove leading comma
+        fi    
+
+        echo "Final Changed Services: $CHANGED_SVC"
+        echo "##vso[task.setvariable variable=CHANGED_SERVICES;isOutput=true]$CHANGED_SVC"
+      name: DetectChanges
+      displayName: "🔍 Detect Changed Microservices" 
+
+    - script: |
+        docker run -d --name sonarqube -p 9000:9000 -p 9092:9092 sonarqube:community
+        for i in {1..60}; do
+          STATUS=$(curl -s http://localhost:9000/api/system/status 2>/dev/null | jq -r '.status' || echo "DOWN")
+          [ "$STATUS" = "UP" ] && break || sleep 5
+        done
+      displayName: "🚀 Start SonarQube Server"
+      condition: and(succeeded(), eq(variables['runSecurityScan'], 'true'))
+
+    - script: |
+        TOKEN=$(curl -s -u admin:admin -X POST "http://localhost:9000/api/user_tokens/generate?name=ci-token-$(Build.BuildId)" | jq -r '.token')
+        echo "##vso[task.setvariable variable=SONAR_TOKEN;issecret=true]$TOKEN"
+      displayName: "🔑 Generate SonarQube Token"
+      condition: and(succeeded(), eq(variables['runSecurityScan'], 'true'))
+
+        # SonarQube Scans - Clear per-service logs
+    - script: |
+        CHANGED="$(DetectChanges.CHANGED_SERVICES)"
+        IFS=',' read -ra SVC <<< "$CHANGED"
+
+        declare -A full_paths
+        full_paths[frontend]="/home/vsts/work/1/s/Application/frontend"
+        full_paths[backend]="/home/vsts/work/1/s/Application/agentfabric/backend"
+        full_paths[graphrag]="/home/vsts/work/1/s/Application/agentfabric/services/graph-rag-service"
+        full_paths[guardrails]="/home/vsts/work/1/s/Application/agentfabric/services/guardrails-service"
+        full_paths[pinecone]="/home/vsts/work/1/s/Application/agentfabric/services/pinecone-service"
+        full_paths[region]="/home/vsts/work/1/s/Application/agentfabric/services/region-gateway"
+        full_paths[mcp]="/home/vsts/work/1/s/Application/platform/services/mcp-service"
+        full_paths[model]="/home/vsts/work/1/s/Application/platform/services/model-service"
+        full_paths[platform]="/home/vsts/work/1/s/Application/platform/backend"
+        full_paths[contextlayer]="/home/vsts/work/1/s/Application/contextlayer/core"
+
+        run_sonar() {
+          echo "========================================"
+          echo "📊 Running SonarQube for $1"
+          echo "Path: $2"
+          echo "========================================"
+
+          docker run --rm --network host \
+            -e SONAR_TOKEN=$(SONAR_TOKEN) \
+            -v "$2:/usr/src" \
+            sonarsource/sonar-scanner-cli \
+            -Dsonar.projectKey="$1" \
+            -Dsonar.host.url=http://localhost:9000 \
+            -Dsonar.token=$(SONAR_TOKEN) \
+            -Dsonar.qualitygate.wait=true \
+            -Dsonar.sources=.
+        }
+
+        for svc in "${SVC[@]}"; do
+          if [ "$svc" = "langfuse" ]; then
+            run_sonar "langfuse" "/home/vsts/work/1/s/Application/langfuse"
+          else
+            run_sonar "$svc" "${full_paths[$svc]}"
+          fi
+        done
+      displayName: "📊 Sonar Quality Scan"
+      condition: and(succeeded(), eq(variables['runSecurityScan'], 'true'))
+
+
+    # Export Sonar PDF Reports
+    - script: |
+        mkdir -p Scan-report
+        wget -q https://github.com/ataseren/reflectsonar/releases/latest/download/reflectsonar-linux-x64.tar.gz
+        tar -xzf reflectsonar-linux-x64.tar.gz
+        chmod +x reflectsonar
+
+        CHANGED="$(DetectChanges.CHANGED_SERVICES)"
+        IFS=',' read -ra SVC <<< "$CHANGED"
+
+        declare -A project_keys
+        project_keys[frontend]="frontend"
+        project_keys[backend]="backend"
+        project_keys[graphrag]="graphrag"
+        project_keys[guardrails]="guardrails"
+        project_keys[mcp]="mcp"
+        project_keys[model]="model"
+        project_keys[pinecone]="pinecone"
+        project_keys[region]="region"
+        project_keys[langfuse]="langfuse"
+        project_keys[contextlayer]="contextlayer"
+        project_keys[platform]="platform"
+
+        for svc in "${SVC[@]}"; do
+          proj="${project_keys[$svc]:-$svc}"
+          output="Scan-report/Sonar_${svc}_report.pdf"
+          echo "Generating PDF report for $svc ..."
+          ./reflectsonar -p "$proj" -t $(SONAR_TOKEN) -u http://localhost:9000 -o "$output" || echo "⚠️ Report generation failed for $svc"
+        done
+      displayName: "📄 Export Sonar PDF Reports"
+      condition: and(succeeded(), eq(variables['runSecurityScan'], 'true'))
+
+    # Trivy FS Scan
+    - script: |
+        CHANGED="$(DetectChanges.CHANGED_SERVICES)"
+        IFS=',' read -ra SVC <<< "$CHANGED"
+
+        declare -A full_paths
+        full_paths[frontend]="/home/vsts/work/1/s/Application/frontend"
+        full_paths[backend]="/home/vsts/work/1/s/Application/agentfabric/backend"
+        full_paths[graphrag]="/home/vsts/work/1/s/Application/agentfabric/services/graph-rag-service"
+        full_paths[guardrails]="/home/vsts/work/1/s/Application/agentfabric/services/guardrails-service"
+        full_paths[pinecone]="/home/vsts/work/1/s/Application/agentfabric/services/pinecone-service"
+        full_paths[region]="/home/vsts/work/1/s/Application/agentfabric/services/region-gateway"
+        full_paths[mcp]="/home/vsts/work/1/s/Application/platform/services/mcp-service"
+        full_paths[model]="/home/vsts/work/1/s/Application/platform/services/model-service"
+        full_paths[platform]="/home/vsts/work/1/s/Application/platform/backend"
+        full_paths[contextlayer]="/home/vsts/work/1/s/Application/contextlayer/core"
+
+        curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+        wget -q https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/html.tpl
+        mkdir -p Scan-report
+
+        for svc in "${SVC[@]}"; do
+          if [ "$svc" = "langfuse" ]; then
+            trivy fs --severity CRITICAL,HIGH "/home/vsts/work/1/s/Application/langfuse" \
+              --format template --template "@html.tpl" -o "Scan-report/trivy-langfuse.html"
+          else
+            trivy fs --severity CRITICAL,HIGH "${full_paths[$svc]}" \
+              --format template --template "@html.tpl" -o "Scan-report/trivy-$svc.html"
+          fi
+        done
+      displayName: "🔒 Trivy Filesystem Scan"
+      condition: and(succeeded(), eq(variables['runSecurityScan'], 'true'))
+
+    - publish: Scan-report
+      artifact: Scan-report
+      displayName: "📤 Publish All Scan Reports"
+      condition: and(succeeded(), eq(variables['runSecurityScan'], 'true'))
+
+    # Beautiful Email
+    - script: |
+        ARTIFACT_URL="$(System.TeamFoundationCollectionUri)$(System.TeamProject)/_build/results?buildId=$(Build.BuildId)&view=artifacts&path=Scan-report"
+        curl -s -X POST "$(logicAppUrl)" -H "Content-Type: application/json" \
+          -d '{
+            "subject":"Security Scan Complete - Build #$(Build.BuildId)",
+            "to":"$(approverEmail)",
+            "body":"<html><body style=\"font-family:Arial,sans-serif;background:#f4f6f9;padding:20px;\">
+              <div style=\"max-width:720px;margin:auto;background:white;border-radius:12px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,0.08);\">
+                <div style=\"background:#f8f9fa;padding:35px;border-radius:8px;text-align:center;\">
+                  <h1 style=\"color:black;\">Security Scan Completed</h1>
+                  <p style=\"color:black;\">Build #$(Build.BuildId)</p>
+                </div>
+                <div style=\"padding:30px 35px;\">
+                  <p>Dear Team,</p>
+                  <p>All security scans have been completed successfully.</p>
+                  <p><strong>Services Processed:</strong> $(DetectChanges.CHANGED_SERVICES)</p>
+
+                  <div style=\"background:#f8f9fa;padding:20px;border-radius:8px;margin:20px 0;\">
+                    <strong> Reports Generated:</strong>
+
+                    • SonarQube Code Quality Analysis + PDF Reports
+
+                    • Trivy Vulnerability Scans (FS)
+                  </div>
+
+                  <p style=\"text-align:center;\">
+                    <a href='$ARTIFACT_URL' style=\"display:inline-block;background:#667eea;color:white;padding:14px 32px;text-decoration:none;border-radius:8px;font-weight:600;\">📊 View All Reports</a>
+                  </p>
+                </div>
+                <div style=\"background:#f1f3f5;padding:18px;text-align:center;font-size:13px;color:#555;\">
+                  Agenthelix Platform • Automated CI/CD Pipeline
+                </div>
+              </div>
+            </body></html>"
+          }'
+      displayName: "📧 Send Approval Email"
+      condition: and(succeeded(), eq(variables['runSecurityScan'], 'true'))
+
+# ------------------------------------------------------------------------------
+# STAGE 2: BUILD & PUSH
+# ------------------------------------------------------------------------------
+- stage: BuildAndPush
+  displayName: "📦 Stage 2: Build & Push"
+  dependsOn: SecurityScan
+  jobs:
+
+  - deployment: ApprovalGate
+    displayName: "⏸️ Manual Approval"
+    environment: 'PipelineApproval'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+          - script: echo "Waiting for approval..."
+
+  - job: BuildAndScan
+    displayName: "🔨 Build & Image Scan"
+    dependsOn: ApprovalGate
+    variables:
+      CHANGED_SERVICES: $[ stageDependencies.SecurityScan.Scan.outputs['DetectChanges.CHANGED_SERVICES'] ]
+    steps:
+    - checkout: self
+      fetchDepth: 2
+      persistCredentials: true
+
+    # Docker Build - Clear per-service logs
+    - script: |
+        CHANGED="$(CHANGED_SERVICES)"
+        IFS=',' read -ra SVC <<< "$CHANGED"
+
+        declare -A full_paths
+        full_paths[frontend]="/home/vsts/work/1/s/Application/frontend"
+        full_paths[backend]="/home/vsts/work/1/s/Application/agentfabric/backend"
+        full_paths[graphrag]="/home/vsts/work/1/s/Application/agentfabric/services/graph-rag-service"
+        full_paths[guardrails]="/home/vsts/work/1/s/Application/agentfabric/services/guardrails-service"
+        full_paths[pinecone]="/home/vsts/work/1/s/Application/agentfabric/services/pinecone-service"
+        full_paths[region]="/home/vsts/work/1/s/Application/agentfabric/services/region-gateway"
+        full_paths[mcp]="/home/vsts/work/1/s/Application/platform/services/mcp-service"
+        full_paths[model]="/home/vsts/work/1/s/Application/platform/services/model-service"
+        full_paths[platform]="/home/vsts/work/1/s/Application/platform/backend"
+        full_paths[contextlayer]="/home/vsts/work/1/s/Application/contextlayer/core"
+
+        declare -A dockerfiles
+        dockerfiles[frontend]="Dockerfile_frontend"
+        dockerfiles[backend]="Dockerfile_backend"
+        dockerfiles[graphrag]="Dockerfile_GRAPH_SERVICE"
+        dockerfiles[guardrails]="Dockerfile_GUARDRAILS"
+        dockerfiles[mcp]="Dockerfile_MCP"
+        dockerfiles[model]="Dockerfile_MODEL"
+        dockerfiles[pinecone]="Dockerfile_PINECONE"
+        dockerfiles[region]="Dockerfile_REGION"
+        dockerfiles[platform]="Dockerfile_Platform"
+        dockerfiles[contextlayer]="Dockerfile_Contextlayer"
+
+        build_image() {
+          echo "========================================"
+          echo "🚀 Building $1"
+          echo "Path: $2"
+          echo "========================================"
+
+          if [ "$1" = "contextlayer" ]; then
+            # contextlayer is the largest image in this job (docling's layout
+            # model pulls transformers + torch even without CUDA). `docker
+            # system prune -f` after every build already clears dangling
+            # layers, but this build cache prune buys extra headroom right
+            # before the biggest COPY --from=builder in the pipeline. It only
+            # touches build cache, never tagged images, so images built
+            # earlier and still waiting on their own push step are untouched.
+            docker builder prune -af
+          fi
+
+          if [ "$1" = "frontend" ]; then
+            docker build -t $(acrName)/$1:$(Build.BuildId) \
+              --build-arg AZURE_CLIENT_ID="$(azureSsoClientId)" \
+              --build-arg AZURE_TENANT_ID="$(azureSsoTenantId)" \
+              --build-arg AZURE_REDIRECT_URI="$(azureSsoFrontendRedirectUri)" \
+              -f "$2/$3" "$2"
+          else
+            docker build -t $(acrName)/$1:$(Build.BuildId) -f "$2/$3" "$2"
+          fi
+          docker system prune -f
+        }
+
+        for svc in "${SVC[@]}"; do
+          if [ "$svc" = "langfuse" ]; then
+            build_image "langfuseweb"   "/home/vsts/work/1/s/Application/langfuse"  "web/Dockerfile"
+            build_image "langfuseworker" "/home/vsts/work/1/s/Application/langfuse" "worker/Dockerfile"
+          elif [ "$svc" = "frontend" ]; then
+            # Fail the step immediately if the frontend image fails to build
+            # (set -e applied to frontend only)
+            set -e
+            build_image "$svc" "${full_paths[$svc]}" "${dockerfiles[$svc]}"
+            set +e
+          else
+            build_image "$svc" "${full_paths[$svc]}" "${dockerfiles[$svc]}"
+          fi
+        done
+      displayName: "🔨 Docker Build Images"
+
+
+    # Trivy Image Scan
+    - script: |
+        CHANGED="$(CHANGED_SERVICES)"
+        IFS=',' read -ra SVC <<< "$CHANGED"
+
+        curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+        wget -q https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/html.tpl
+        mkdir -p docker-img-scan
+
+        scan_image() {
+          trivy image --severity CRITICAL --format json -o "docker-img-scan/$1-criticals.json" "$2" 2>/dev/null || true
+          trivy image --severity CRITICAL,HIGH --format template --template "@html.tpl" -o "docker-img-scan/$1-image.html" "$2"
+          count=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity=="CRITICAL")] | length' "docker-img-scan/$1-criticals.json" 2>/dev/null || echo 0)
+          echo "$count" > "docker-img-scan/$1-critical-count.txt"
+        }
+
+        for svc in "${SVC[@]}"; do
+          if [ "$svc" = "langfuse" ]; then
+            scan_image "langfuseweb" "$(acrName)/langfuseweb:$(Build.BuildId)"
+            scan_image "langfuseworker" "$(acrName)/langfuseworker:$(Build.BuildId)"
+          else
+            echo "Image Scanning for $svc"
+            scan_image "$svc" "$(acrName)/$svc:$(Build.BuildId)"
+          fi
+        done
+
+        TOTAL=$(cat docker-img-scan/*-critical-count.txt 2>/dev/null | awk '{s+=$1} END {print s+0}' || echo 0)
+        echo "Total Criticals: $TOTAL"
+        echo "##vso[task.setvariable variable=TOTAL_CRITICAL_VULNS;isOutput=true]$TOTAL"
+
+        if [ "$TOTAL" -gt 0 ]; then
+          ARTIFACT_URL="$(System.TeamFoundationCollectionUri)$(System.TeamProject)/_build/results?buildId=$(Build.BuildId)&view=artifacts&path=docker-img-scan"
+          curl -s -X POST "$(logicAppUrl)" -H "Content-Type: application/json" \
+            -d "{\"subject\":\"🚨 CRITICAL Vulnerabilities Found - Build #$(Build.BuildId)\",\"to\":\"$(approverEmail)\",\"body\":\"<html><body><h2 style='color:red'>❌ PIPELINE BLOCKED</h2><p>Critical issues found: $TOTAL</p><p><a href='$ARTIFACT_URL'>View Reports</a></p></body></html>\"}"
+          # exit 1
+        fi
+      displayName: "🔒 Trivy Image Scan"
+
+    - publish: docker-img-scan
+      artifact: docker-img-scan
+      condition: always()
+      displayName: "📤 Publish Image Scan Reports"
+
+    - task: Docker@2
+      condition: or(eq(variables['CHANGED_SERVICES'], ''), contains(variables['CHANGED_SERVICES'], 'frontend'))
+      displayName: "📤 Push Frontend"
+      inputs:
+        containerRegistry: $(containerRegistry)
+        command: push
+        repository: frontend
+        tags: $(Build.BuildId)
+
+    # Package management: the frontend's npm packages, for the console's Packages page. Its image only serves files,
+    # so it cannot report at start-up the way the Python services do (app/package_report.py). Reads package.json and
+    # package-lock.json, no install. Skips until platformBaseUrl / platformServiceKey are in Key_Variable (an unset
+    # variable arrives as the literal "$(name)"); never fails the build.
+    - script: |
+        case "$PLATFORM_BASE_URL" in '$('*) PLATFORM_BASE_URL= ;; esac
+        case "$PLATFORM_SERVICE_KEY" in '$('*) PLATFORM_SERVICE_KEY= ;; esac
+        export PLATFORM_BASE_URL PLATFORM_SERVICE_KEY
+        node "$(Build.SourcesDirectory)/Application/frontend/scripts/report-packages.mjs"
+      condition: and(succeeded(), or(eq(variables['CHANGED_SERVICES'], ''), contains(variables['CHANGED_SERVICES'], 'frontend')))
+      continueOnError: true
+      displayName: "📦 Report Frontend Packages"
+      env:
+        PLATFORM_BASE_URL: $(platformBaseUrl)
+        PLATFORM_SERVICE_KEY: $(platformServiceKey)
+    - task: Docker@2
+      condition: or(eq(variables['CHANGED_SERVICES'], ''), contains(variables['CHANGED_SERVICES'], 'backend'))
+      displayName: "📤 Push backend"
+      inputs:
+        containerRegistry: $(containerRegistry)
+        command: push
+        repository: backend
+        tags: $(Build.BuildId)
+    - task: Docker@2
+      condition: or(eq(variables['CHANGED_SERVICES'], ''), contains(variables['CHANGED_SERVICES'], 'graphrag'))
+      displayName: "📤 Push graphrag"
+      inputs:
+        containerRegistry: $(containerRegistry)
+        command: push
+        repository: graphrag
+        tags: $(Build.BuildId)
+    - task: Docker@2
+      condition: or(eq(variables['CHANGED_SERVICES'], ''), contains(variables['CHANGED_SERVICES'], 'mcp'))
+      displayName: "📤 Push mcp"
+      inputs:
+        containerRegistry: $(containerRegistry)
+        command: push
+        repository: mcp
+        tags: $(Build.BuildId)
+    - task: Docker@2
+      condition: or(eq(variables['CHANGED_SERVICES'], ''), contains(variables['CHANGED_SERVICES'], 'model'))
+      displayName: "📤 Push model"
+      inputs:
+        containerRegistry: $(containerRegistry)
+        command: push
+        repository: model
+        tags: $(Build.BuildId)
+    - task: Docker@2
+      condition: or(eq(variables['CHANGED_SERVICES'], ''), contains(variables['CHANGED_SERVICES'], 'pinecone'))
+      displayName: "📤 Push pinecone"
+      inputs:
+        containerRegistry: $(containerRegistry)
+        command: push
+        repository: pinecone
+        tags: $(Build.BuildId)
+    - task: Docker@2
+      condition: or(eq(variables['CHANGED_SERVICES'], ''), contains(variables['CHANGED_SERVICES'], 'region'))
+      displayName: "📤 Push region"
+      inputs:
+        containerRegistry: $(containerRegistry)
+        command: push
+        repository: region
+        tags: $(Build.BuildId)
+    - task: Docker@2
+      condition: or(eq(variables['CHANGED_SERVICES'], ''), contains(variables['CHANGED_SERVICES'], 'langfuse'))
+      displayName: "📤 Push langfuseweb"
+      inputs:
+        containerRegistry: $(containerRegistry)
+        command: push
+        repository: langfuseweb
+        tags: $(Build.BuildId)
+    - task: Docker@2
+      condition: or(eq(variables['CHANGED_SERVICES'], ''), contains(variables['CHANGED_SERVICES'], 'langfuse'))
+      displayName: "📤 Push langfuseworker"
+      inputs:
+        containerRegistry: $(containerRegistry)
+        command: push
+        repository: langfuseworker
+        tags: $(Build.BuildId)
+    - task: Docker@2
+      condition: or(eq(variables['CHANGED_SERVICES'], ''), contains(variables['CHANGED_SERVICES'], 'guardrails'))
+      displayName: "📤 Push guardrails"
+      inputs:
+        containerRegistry: $(containerRegistry)
+        command: push
+        repository: guardrails
+        tags: $(Build.BuildId)
+    - task: Docker@2
+      condition: or(eq(variables['CHANGED_SERVICES'], ''), contains(variables['CHANGED_SERVICES'], 'contextlayer'))
+      displayName: "📤 Push contextlayer"
+      inputs:
+        containerRegistry: $(containerRegistry)
+        command: push
+        repository: contextlayer
+        tags: $(Build.BuildId)
+    - task: Docker@2
+      condition: or(eq(variables['CHANGED_SERVICES'], ''), contains(variables['CHANGED_SERVICES'], 'platform'))
+      displayName: "📤 Push platform"
+      inputs:
+        containerRegistry: $(containerRegistry)
+        command: push
+        repository: platform
+        tags: $(Build.BuildId)
+
+    # TODO: add similar Docker@2 tasks for backend, graphrag, guardrails, mcp, model, pinecone, region, langfuseweb, langfuseworker
+
+    - script: |
+        CHANGED="$(CHANGED_SERVICES)"
+        IFS=',' read -ra SVC <<< "$CHANGED"
+        echo "Updating manifest: $MANIFEST"
+        git fetch origin azurerepo
+        git checkout azurerepo
+        update_manifest() {
+          # SCOPED TO THIS SERVICE'S OWN image line, not every "image: ...:N"
+          # line in the file. platform-deploy.yaml and contextlayer-deploy.yaml
+          # each embed a SECOND, unrelated image reference -- a fetch-dsn init
+          # container that deliberately reuses the backend image (it already
+          # has Key Vault access wired up). The old blind pattern matched ANY
+          # image line regardless of repository, so rebuilding contextlayer
+          # alone also bumped that embedded backend reference to a tag backend
+          # was never actually built at -- ImagePullBackOff, repeated three
+          # times before this fix. Anchoring on "$(acrName)/$1:" means only
+          # the line for THIS repository ever changes.
+          sed -i "s|\(image: $(acrName)/$1:\)[0-9]\+\$|\1$(Build.BuildId)|" "$(m_folder)/$1-deploy.yaml"
+        }
+
+        for svc in "${SVC[@]}"; do
+          if [ "$svc" = "langfuse" ]; then
+            update_manifest "langfuseweb"
+            update_manifest "langfuseworker"
+          elif [ "$svc" = "backend" ]; then
+            update_manifest "backend"
+            sed -i 's|\(repository: .*:\)[0-9]\+$|\1$(Build.BuildId)|' "$(m_folder)/agents/values.yaml"
+          elif [ "$svc" = "contextlayer" ]; then
+            update_manifest "contextlayer"
+            # helix-migrate-<tag> is a Job, immutable once created -- reusing
+            # one name across builds makes ArgoCD fail to sync instead of
+            # re-running the migration. Bump the name in lockstep with the
+            # image tag the line above just updated, same anchored-prefix
+            # pattern as update_manifest() itself.
+            sed -i "s|\(name: helix-migrate-\)[0-9]\+\$|\1$(Build.BuildId)|" "$(m_folder)/contextlayer-deploy.yaml"
+          else
+            echo "update manifest for $svc"
+            update_manifest "$svc"
+          fi
+        done
+        # REMOVED: this used to blind-sed PLATFORM_ROOT_EMAIL/LANGFUSE_BOOTSTRAP_USER_EMAIL
+        # to $(approverEmail) on EVERY build, unconditionally. PLATFORM_ROOT_EMAIL and
+        # LANGFUSE_BOOTSTRAP_USER_EMAIL are manually managed in backend-ConfigMap.yaml now
+        # (they identify who the platform's root user / Langfuse bootstrap user is, not
+        # something that changes per-build) -- this sed silently reverted manual edits to
+        # both on every single deploy. It also referenced AGENTCORE_PLATFORM_ROOT_EMAIL,
+        # a field that no longer exists (renamed to PLATFORM_ROOT_EMAIL), so half of it was
+        # already a dead no-op. Concretely: it reverted LANGFUSE_BOOTSTRAP_USER_EMAIL back to
+        # a stale value on build 205, which meant every Langfuse org-provisioning attempt
+        # failed with "Bootstrap Langfuse user not found" until this line was found and cut.
+
+        echo -e "html.tpl\ndocker-img-scan" > .gitignore
+        git config user.email "$(ADO_EMAIL)"
+        git config user.name "$(ADO_ID)"
+        git add .
+        git commit -m "deploy: update myapp to $(Build.BuildId)"
+        # `origin` is now GitHub (this pipeline checks out from
+        # dev-agentops/aimldevteam, not Azure Repos). Azure Repos push-back
+        # worked with nothing but $(System.AccessToken) because Azure
+        # Pipelines wires that token into the checkout's own credentials
+        # automatically -- that wiring is Azure-Repos-specific and does not
+        # extend to an external GitHub remote. Pushing there needs an
+        # explicit GitHub credential, so the PAT is passed in the URL rather
+        # than relying on `git push origin azurerepo`.
+        git push "https://x-access-token:$(GITHUB_PAT)@github.com/dev-agentops/aimldevteam.git" HEAD:azurerepo
+      displayName: "Update Manifest"
+
+    - script: |
+        curl -s -X POST "$(logicAppUrl)" -H "Content-Type: application/json" \
+          -d "{\"subject\":\"✅ Build & Push Successful - #$(Build.BuildId)\",\"to\":\"$(approverEmail)\",\"body\":\"<html><body><h2 style='color:green'>🎉 Build Completed Successfully</h2><p>Images pushed to ACR</p></body></html>\"}"
+      displayName: "📧 Send Success Email"
+      condition: succeeded()

@@ -1,0 +1,19 @@
+{{- $vals := .Values -}}
+{{- $agents := .Files.Get "agents.yaml" | fromYaml -}}
+{{- range $agents.agents }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: "agent-{{ .agent_id }}-{{ .environment }}-{{ .version_number }}"
+  namespace: {{ include "agents.namespace" (dict "Values" $vals "environment" .environment) }}
+  labels:
+    app: "agent-{{ .agent_id }}-{{ .environment }}-{{ .version_number }}"
+spec:
+  type: ClusterIP
+  selector:
+    app: "agent-{{ .agent_id }}-{{ .environment }}-{{ .version_number }}"
+  ports:
+    - port: {{ $vals.service.port }}
+      targetPort: 7860
+---
+{{- end }}

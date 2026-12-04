@@ -1,0 +1,386 @@
+/* Cosmetics for the two public auth pages. Scoped to `.auth-ui`.
+ *
+ * LAYOUT IS NOT TOUCHED. Nothing here sets display, position, width, grid or
+ * flex, and no margins move. What changes is surface: how a field reacts when
+ * you enter it, how the product cards behave under a cursor, how the primary
+ * action reads as pressable, and how the disabled one reads as waiting rather
+ * than broken.
+ *
+ * WHY A STYLESHEET AND NOT EDITS IN THE TSX. The same treatment has to land on
+ * two pages that were written separately, and the parts worth improving --
+ * focus, hover, autofill -- are states, not markup. Putting them in the
+ * components means writing each one twice and keeping them in step by hand.
+ *
+ * These pages commit to one light, editorial world on purpose: white ground,
+ * serif display, a single orange. There is no dark variant to follow, so this
+ * paints every colour explicitly rather than inheriting one.
+ */
+
+.auth-ui {
+  --au-brand: #d04a02;          /* the PwC orange these pages already use */
+  --au-brand-deep: #a83b02;
+  --au-ink: #16181d;
+  --au-line: rgb(22 24 29 / 0.14);
+  --au-field: #fbfaf9;          /* a warm off-white, so a field reads as a field */
+}
+
+/* ------------------------------------------------------------------ fields */
+
+/* THE FIELD HAS A GROUND NOW. It was transparent, so an input was invisible
+   until focused -- the underline was the only thing saying "type here". A
+   barely-there warm wash gives it a shape without turning it into a box, which
+   is what the underline style is deliberately avoiding. */
+.auth-ui form label > div,
+.auth-ui form .field {
+  background: linear-gradient(var(--au-field), var(--au-field)) padding-box;
+  border-radius: 3px 3px 0 0;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.auth-ui form label > div:hover {
+  background: #f6f4f2;
+}
+
+/* The icon belongs to the field: it warms when the field is live, so the eye
+   is told where it is without anything moving. */
+.auth-ui form label > div svg {
+  transition: color 160ms ease, transform 160ms ease;
+}
+.auth-ui form label > div:focus-within svg {
+  color: var(--au-brand);
+}
+
+/* AUTOFILL WAS THE WORST OF IT. Chrome paints its own pale blue over the
+   field, which is the one colour on the page that belongs to no palette --
+   visible in any screenshot of a returning user. The inset shadow trick is the
+   only way to override it; `background-color` is ignored. */
+.auth-ui input:-webkit-autofill,
+.auth-ui input:-webkit-autofill:hover,
+.auth-ui input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 100px var(--au-field) inset;
+  box-shadow: 0 0 0 100px var(--au-field) inset;
+  -webkit-text-fill-color: var(--au-ink);
+  caret-color: var(--au-ink);
+  transition: background-color 100000s ease-in-out 0s;  /* never repaint blue */
+}
+
+/* The reveal-password control was an unstyled icon sitting in the margin. */
+.auth-ui form button[type='button']:has(svg) {
+  border-radius: 4px;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.auth-ui form button[type='button']:has(svg):hover {
+  background: rgb(22 24 29 / 0.05);
+  color: var(--au-brand);
+}
+
+/* --------------------------------------------------- the product chooser */
+
+/* SELECTABLE THINGS SHOULD LOOK SELECTABLE. These are radio cards -- the input
+   is visually hidden and the label IS the control -- so with no hover state at
+   all there was nothing to say they could be clicked until one already was. */
+.auth-ui fieldset label {
+  border-radius: 8px;
+  transition: border-color 160ms ease, background-color 160ms ease,
+              box-shadow 160ms ease, transform 160ms ease;
+}
+.auth-ui fieldset label:hover {
+  background: #fdf6f2;
+  box-shadow: 0 4px 14px -8px rgb(208 74 2 / 0.45);
+  transform: translateY(-1px);
+}
+.auth-ui fieldset label:active {
+  transform: translateY(0);
+}
+/* The chosen card carries a warm ground, so the tick is not the only signal --
+   colour is legible before an icon is read, and it survives being glanced at. */
+.auth-ui fieldset label:has(input:checked) {
+  background: #fdf3ee;
+}
+/* Keyboard users get the same affordance the mouse gets. The input is
+   `sr-only`, so the ring has to be drawn on the label it controls. */
+.auth-ui fieldset label:has(input:focus-visible) {
+  outline: 2px solid var(--au-brand);
+  outline-offset: 2px;
+}
+
+/* -------------------------------------------------------------- the action */
+
+/* PRESSABLE, NOT PAINTED ON. Flat orange with a colour-swap hover reads as a
+   coloured rectangle; a lift and a shadow read as a control. The sweep is one
+   pass of light on hover -- enough to reward the cursor, short enough not to
+   become a decoration. */
+.auth-ui button[type='submit'] {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgb(22 24 29 / 0.10);
+  transition: transform 160ms ease, box-shadow 160ms ease,
+              background-color 160ms ease;
+}
+.auth-ui button[type='submit']:not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px -12px rgb(208 74 2 / 0.75);
+}
+.auth-ui button[type='submit']:not(:disabled):active {
+  transform: translateY(0);
+  box-shadow: 0 1px 2px rgb(22 24 29 / 0.14);
+}
+.auth-ui button[type='submit']::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 -60%;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.22), transparent);
+  transform: skewX(-18deg);
+  transition: left 520ms ease;
+  pointer-events: none;
+}
+.auth-ui button[type='submit']:not(:disabled):hover::after {
+  left: 120%;
+}
+
+/* WAITING, NOT BROKEN. `opacity: 0.5` on orange produces a washed peach that
+   reads as a rendering fault -- it is the state the sign-up button sits in
+   until the form is complete, so it is the first thing anyone sees on that
+   page. A flat, deliberate grey says "not yet" instead. */
+.auth-ui button[type='submit']:disabled {
+  opacity: 1;
+  background: #e8e6e3;
+  color: #8a8681;
+  box-shadow: none;
+}
+
+/* ------------------------------------------------------------------ detail */
+
+.auth-ui a {
+  text-underline-offset: 3px;
+  transition: color 140ms ease;
+}
+.auth-ui :focus-visible {
+  outline: 2px solid var(--au-brand);
+  outline-offset: 2px;
+}
+/* The error block was square against a page with no other square edges. */
+.auth-ui form div:has(> svg + p) {
+  border-radius: 0 3px 3px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-ui *,
+  .auth-ui *::after {
+    transition-duration: 1ms !important;
+    transform: none !important;
+  }
+}
+
+/* ==========================================================================
+ * Second pass. Everything below is state and colour; nothing changes a box.
+ *
+ * THICKNESS IS DRAWN WITH SHADOW, NEVER WITH BORDER-WIDTH. The fields sit on a
+ * 2px bottom border, and growing it on focus would move every element under it
+ * by a pixel -- a whole column twitching each time the cursor lands in a box.
+ * An inset shadow paints in the same place and costs no space.
+ * ========================================================================== */
+
+/* The page had no selection colour, so dragging over it produced the browser's
+   default blue -- the same foreign blue autofill was painting, on a page whose
+   whole palette is one warm orange. */
+.auth-ui ::selection {
+  background: rgb(208 74 2 / 0.16);
+  color: var(--au-ink);
+}
+.auth-ui input {
+  caret-color: var(--au-brand);
+}
+
+/* THE LABEL BELONGS TO ITS FIELD. Only the underline moved on focus, at the
+   bottom of the control, while the label sat above unchanged -- so the eye had
+   to find the thin line to know where it was. Warming the label puts the signal
+   at the top of the field as well, which is where reading starts. */
+.auth-ui form label > span:first-child {
+  transition: color 160ms ease;
+}
+.auth-ui form label:focus-within > span:first-child {
+  color: var(--au-brand);
+}
+
+/* THE ACTIVE FIELD LIFTS OUT OF THE PAGE rather than merely changing a line.
+   White ground against the resting off-white reads as "this one is live", and
+   the halo is warm rather than the usual grey ring, so it belongs to the brand
+   instead of to the operating system. */
+.auth-ui form label > div:focus-within {
+  background: #ffffff;
+  box-shadow:
+    inset 0 -2px 0 0 rgb(208 74 2 / 0.55),
+    0 8px 20px -14px rgb(208 74 2 / 0.55);
+}
+
+/* Placeholders were the same grey as real text at a glance. Lighter and warmer
+   keeps the hint a hint -- it must never be mistaken for a filled field. */
+.auth-ui input::placeholder {
+  color: #b4aca6;
+  opacity: 1;
+}
+
+/* ------------------------------------------------------- the product cards */
+
+/* The unselected card was a plain hairline box, so the pair read as one chosen
+   card and one empty space. A defined edge makes them read as two options, and
+   the border warms before the click lands. */
+.auth-ui fieldset label {
+  border-color: rgb(22 24 29 / 0.12);
+}
+.auth-ui fieldset label:hover {
+  border-color: rgb(208 74 2 / 0.45);
+}
+/* The chosen card carries a soft brand shadow as well as the ground tint, so it
+   sits forward of its sibling instead of merely being a different colour --
+   which is the difference a glance can catch. */
+.auth-ui fieldset label:has(input:checked) {
+  box-shadow: 0 8px 20px -14px rgb(208 74 2 / 0.65);
+}
+/* The tick arrives rather than blinking on. */
+.auth-ui fieldset label:has(input:checked) svg {
+  animation: au-tick 220ms ease-out;
+}
+@keyframes au-tick {
+  from { opacity: 0; transform: scale(0.6); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+/* -------------------------------------------------------------- the action */
+
+/* Flat fill reads as printed ink. One soft highlight along the top edge gives
+   the button a light source, which is what makes a surface look raised -- kept
+   under 10% so it stays a solid brand orange rather than becoming a gradient. */
+.auth-ui button[type='submit']:not(:disabled) {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.10), rgb(0 0 0 / 0.03));
+}
+.auth-ui button[type='submit']:not(:disabled):hover {
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(0 0 0 / 0.02));
+}
+
+/* ------------------------------------------------------------------ detail */
+
+/* The inline links were brand-coloured text with an underline on hover and
+   nothing in between. A quiet underline that darkens is steadier to read and
+   still obviously a link. */
+.auth-ui a:not([class*='bg-']) {
+  text-decoration-color: rgb(208 74 2 / 0.35);
+  transition: color 140ms ease, text-decoration-color 140ms ease;
+}
+.auth-ui a:not([class*='bg-']):hover {
+  color: var(--au-brand-deep);
+  text-decoration-color: var(--au-brand-deep);
+}
+
+/* The rule above the eyebrow is the first mark on the page; it may as well
+   arrive with it rather than being there before anything else is. */
+.auth-ui .brand-rule {
+  animation: au-rule 420ms ease-out both;
+}
+@keyframes au-rule {
+  from { transform: scaleX(0); transform-origin: left; }
+  to   { transform: scaleX(1); transform-origin: left; }
+}
+
+/* ==========================================================================
+ * Modern authentication shell
+ *
+ * The campaign image remains a fixed brand surface. Only the form panel may
+ * scroll, so a longer registration form never drags the image or logo away.
+ * The quiet grey canvas and white card also separate authentication from the
+ * marketing page without introducing another colour system.
+ * ========================================================================== */
+
+.auth-form-panel {
+  background: #f5f5f4;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-color: rgb(22 24 29 / 0.28) transparent;
+  scrollbar-width: thin;
+}
+
+.auth-form-panel::-webkit-scrollbar {
+  width: 10px;
+}
+.auth-form-panel::-webkit-scrollbar-track {
+  background: transparent;
+}
+.auth-form-panel::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: rgb(22 24 29 / 0.28);
+  background-clip: content-box;
+}
+
+.auth-card {
+  border: 1px solid rgb(22 24 29 / 0.09);
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 24px 70px -46px rgb(22 24 29 / 0.45);
+  padding: 28px 32px;
+}
+
+/* Outlined controls replace the old underline-only treatment. They retain a
+   low-contrast resting state, then use a non-moving focus halo so keyboard and
+   pointer users receive the same clear location signal. */
+.auth-ui form label > div,
+.auth-ui form .field {
+  min-height: 48px;
+  box-sizing: border-box;
+  border: 1px solid var(--au-line) !important;
+  border-radius: 8px !important;
+  background: var(--au-field);
+  padding: 0 12px !important;
+}
+.auth-ui form label > div:hover {
+  border-color: rgb(22 24 29 / 0.28) !important;
+  background: #fff;
+}
+.auth-ui form label > div:focus-within {
+  border-color: var(--au-brand) !important;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgb(208 74 2 / 0.12);
+}
+.auth-ui form label > div.border-ok {
+  border-color: #2e7d32 !important;
+}
+.auth-ui form label > div.border-danger {
+  border-color: #c52a1a !important;
+}
+
+/* Enterprise actions are stable surfaces rather than animated banners. */
+.auth-ui button[type='submit'] {
+  min-height: 48px;
+  background-image: none !important;
+  box-shadow: 0 1px 2px rgb(22 24 29 / 0.12);
+}
+.auth-ui button[type='submit']:not(:disabled):hover {
+  transform: none;
+  box-shadow: 0 7px 18px -12px rgb(208 74 2 / 0.72);
+}
+.auth-ui button[type='submit']::after {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .auth-form-panel {
+    background: #fff;
+  }
+  .auth-card {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 760px) {
+  .auth-card {
+    padding-block: 22px;
+  }
+  .auth-card .brand-rule {
+    margin-bottom: 8px;
+  }
+}

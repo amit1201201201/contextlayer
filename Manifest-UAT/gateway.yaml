@@ -1,0 +1,22 @@
+
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: agent-gateway-pvt
+  namespace: agentcore-platform
+spec:
+  gatewayClassName: nginx
+  infrastructure:
+    annotations:
+      service.beta.kubernetes.io/azure-load-balancer-internal: "true"
+  listeners:
+  - name: https
+    port: 443
+    protocol: HTTPS
+    tls:
+      mode: Terminate
+      certificateRefs:
+      - name: my-tls-secret
+    allowedRoutes:
+      namespaces:
+        from: Same

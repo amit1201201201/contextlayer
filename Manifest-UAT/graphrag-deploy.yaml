@@ -1,0 +1,62 @@
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sa-graphrag
+  namespace: agentcore-platform
+  annotations:
+    azure.workload.identity/client-id: "25500f64-a313-4475-8d02-fa021d741217"
+  labels:
+    azure.workload.identity/use: "true"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    agentic: graphrag
+  name: graphrag
+  namespace: agentcore-platform
+spec:
+  ports:
+    - name: "graphrag"
+      port: 8005
+      targetPort: 8005
+  selector:
+    agentic: graphrag
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    agentic: graphrag
+  name: graphrag
+  namespace: agentcore-platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      agentic: graphrag
+  template:
+    metadata:
+      labels:
+        agentic: graphrag
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: sa-backend
+      containers:
+        - name: agentcore-graphrag
+          image: amcacrd2knrl5.azurecr.io/graphrag:224
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8005
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: backend-env
+          resources:
+            requests:
+              memory: "1Gi"
+            limits:
+              memory: "4Gi" 
+
+      restartPolicy: Always

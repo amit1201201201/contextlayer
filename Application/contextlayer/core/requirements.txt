@@ -1,0 +1,26 @@
+# Context Helix — core. Python 3.11+.
+#
+# THIS FILE DOES NOT LIST DEPENDENCIES. `pyproject.toml` does, and this installs
+# from it.
+#
+# It used to be a second, hand-maintained copy of the dependency list, and the
+# two drifted exactly as a duplicated list always does: `pyproject.toml` marked
+# `openai`, `PyJWT` and `cryptography` as REQUIRED, and this file omitted all
+# three. A deployment installed with `pip install -r requirements.txt` therefore
+# started cleanly, served unauthenticated routes, and answered
+# `ModuleNotFoundError: No module named 'jwt'` on the first signed-in request —
+# which reads like a broken session rather than a missing package.
+#
+# The document stack was the same shape in reverse: `docling` and `python-docx`
+# are in the `connectors` extra, and a deployment that installed neither would
+# catalogue every PDF and read none of them.
+#
+# So: one list, in the file that owns it.
+#
+#   pip install -r requirements.txt                     # the service
+#   pip install -e ".[connectors,graph,semantic,dev]"    # everything
+#
+# `sqlmodel` is FORBIDDEN and its absence is asserted by
+# tests/conformance/test_no_sqlmodel.py — see pyproject.toml for why.
+
+-e .

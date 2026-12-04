@@ -1,0 +1,9 @@
+[project]
+name = "api"
+version = "0.1.0"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "agenthelix>=0.3",   # from the platform's SDK feed (pip install --index-url <platform>/api/sdk/pypi/simple/)
+]

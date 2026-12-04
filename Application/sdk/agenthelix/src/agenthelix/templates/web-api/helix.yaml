@@ -1,0 +1,16 @@
+# helix.yaml - what Agent Helix runs for this app. Run `helix schema` for every setting.
+name: __APP__
+auth: platform-sso            # sign-in in front of the app; use 'none' for a public site
+
+services:
+  web:
+    path: web
+    route: /                  # https://<app-url>/      -> the UI
+    build: { type: static }   # plain files; for React/Vite use: { type: static, command: "npm ci && npm run build", output: dist }
+  api:
+    path: api
+    route: /api               # https://<app-url>/api/* -> the API (it receives the full /api/... path)
+    port: 8000
+    health: /health
+    env:
+      LOG_LEVEL: info

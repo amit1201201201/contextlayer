@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- The router's BASENAME is `/agent`, and `<base href="/agent/">` is what
+         makes every relative asset in this document resolve under it. Without
+         it a deep link like /agent/flows/123 asks the server for
+         /agent/flows/assets/… and gets the SPA fallback HTML back as a
+         stylesheet. -->
+    <base href="/agent/" />
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="/pwc-logo.png" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/pwc-logo.png" />
+    <link rel="manifest" href="/manifest.json" />
+    <!-- NO WEBFONT CDN. This document used to pull Inter and JetBrains Mono
+         from fonts.googleapis.com, which did three unwanted things: it shipped
+         a non-PwC typeface as the product's primary face, it made first paint
+         depend on a third-party host, and it sent every user's IP to Google on
+         every page load — which an enterprise deployment behind a corporate
+         proxy should not do and an air-gapped one cannot do at all.
+
+         The PwC faces are now self-hosted and declared in
+         `src/design/fonts.css`, which the bundle imports, so they arrive with
+         the app rather than over the public internet.
+
+         RE-REMOVED after a merge from main-platform restored these lines: the
+         branch that added the tab icon was cut before the fonts were
+         self-hosted, so its merge resolution reinstated the CDN. -->
+    <title>Agent Fabric · PwC Core Platform</title>
+  </head>
+  <!-- Light by default. AgentFabric shipped `class="dark"` on the body; the
+       PwC design system is a light system and the dark ramp is opt-in through
+       the theme toggle, which adds the class back. Leaving `dark` here meant
+       every first paint was the old dark brand before the store rehydrated. -->
+  <body id="body" style="width: 100%; height: 100%">
+    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <div style="width: 100vw; height: 100vh" id="root"></div>
+    <script type="module" src="/src/agentfabric/index.tsx"></script>
+  </body>
+</html>

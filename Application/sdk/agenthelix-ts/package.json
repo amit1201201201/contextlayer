@@ -1,0 +1,33 @@
+{
+  "name": "@agenthelix/sdk",
+  "version": "0.3.0",
+  "description": "Agent Helix runtime SDK for TypeScript/Node apps: the platform's models, guardrails, traces, bound resources and agents, through the Capability Gateway.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18.17"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.json && node --test test/*.test.mjs"
+  },
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "@types/node": "^22.0.0"
+  },
+  "publishConfig": {
+    "registry": "https://pkgs.dev.azure.com/agenthelix/agenthelix/_packaging/agenthelix-sdk/npm/registry/"
+  }
+}

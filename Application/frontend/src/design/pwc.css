@@ -1,0 +1,1638 @@
+/* The platform's ONE stylesheet.
+ *
+ * `@import` must precede every other rule in a CSS file, which is why the
+ * console tokens are pulled in above the Tailwind directives rather than
+ * below them. postcss-import inlines it, so Tailwind sees one root carrying
+ * both the directives and every `@layer` that depends on them; the source
+ * order of a `@layer base` block relative to `@tailwind base` does not
+ * matter, because Tailwind hoists layer contents into the directive's own
+ * position rather than leaving them where they were written. */
+/* The real PwC faces, self-hosted. FIRST, before anything that sets a
+ * font-family, so no screen paints in a fallback that is then replaced. */
+@import './fonts.css';
+/* The literal PwC palette, before anything derives from it. */
+@import './brand.css';
+/* The values AgentFabric and console.css already agree on — color,
+ * radius — declared once so the agreement can't drift again. Before
+ * anything that reads `--primary`/`--c-primary`/etc. */
+@import './shared-tokens.css';
+/* `theme.css` IS DELIBERATELY NOT IMPORTED HERE, and adding it breaks two
+ * things at once. It is HELIX's dark palette, keyed on `data-theme`.
+ *
+ *   * The public landing and sign-in are meant to stay PwC light whatever the
+ *     operator prefers -- `enableConsoleTheme` exists precisely so the front
+ *     door never goes dark. Pulling this in platform-wide turns them dark for
+ *     anyone whose OS is, via the `prefers-color-scheme` block.
+ *   * The console does not need it. It has its own dark palette -- the
+ *     `--c-*` tokens under `.dark` in `console.css` -- and the two token sets
+ *     are unrelated.
+ *
+ * Helix imports it from its own entry point. That is the right scope. */
+@import './console.css';
+@import './console-restyle.css';
+@import './auth-restyle.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================================
+   Context Helix — component layer.
+
+   Two rules from the User Journey document hold on every screen, and together
+   they are what make the product feel honest rather than obstructive:
+
+   · The interface never enforces, it reflects. A control you may not use is
+     rendered DISABLED with the reason beside it — never silently hidden. A
+     missing button reads as a broken product; a disabled one teaches the rule.
+   · Access Denied is a first-class screen naming the binding you would need.
+
+   PwC print uses zero radius and zero shadows, separating surfaces with flat
+   tint and hairlines. That rule governs the AgentCore convergence, where two
+   products must read as one system. Helix standalone keeps a softer radius and
+   a hairline-plus-shadow card, which is the product voice already shipped.
+
+   Every size in this file is in px. Sizes in rem scale with a browser font
+   setting the enterprise desktop does not control, which is how a dense table
+   silently becomes a broken one on somebody else's machine.
+   ========================================================================== */
+
+@layer base {
+  :root {
+    color-scheme: light;
+
+    /* THE LANDING NAV IS `sticky top-0` AT 64px (`LandingChrome.tsx`), and
+       every in-page link on both Landing copies is a plain `href="#id"`. Without
+       this, the browser's native anchor jump puts the target section's own top
+       — and therefore its heading — directly under that 64px bar, so a nav
+       click looked like it did nothing. `scroll-padding-top` is a document-level
+       fix rather than `scroll-margin-top` on each section, because the offset
+       is the header's, not any one section's, and the two Landing copies are
+       the only place in the app using in-page anchors at all. */
+    scroll-padding-top: 64px;
+
+    /* ====================================================================
+       THE PALETTE, AS VARIABLES. These were hard-coded hex in
+       `tailwind.config.mjs`, which is why the product had no theme to
+       offer: `text-ink-900` compiled to one fixed colour and no stylesheet
+       could reach it.
+
+       THEY LIVE HERE, NOT IN `theme.css`, and that is the whole point. The
+       shell and Helix are separate entry points loading separate CSS. When
+       the light defaults sat in `theme.css` -- which only Helix imports --
+       every `ink`/`paper` class in the SHELL resolved to an undefined
+       variable, `rgb(var(--ink-900) / 1)` became an invalid declaration,
+       and the sign-in page and control panel lost their colours entirely.
+       `pwc.css` is the file everyone loads, so the defaults belong here and
+       `theme.css` carries only the dark alternative.
+
+       Channel triplets, not colours, so Tailwind can compose
+       `rgb(var(--x) / <alpha-value>)` and keep `border-ink-900/[0.08]`
+       working -- a whole `#rrggbb` here silently drops every opacity
+       modifier in the product.
+       ==================================================================== */
+
+    /* Ink · text */
+    --ink-900: 20 23 28;
+    --ink-800: 35 39 46;
+    --ink-700: 56 63 72;
+    --ink-600: 77 85 96;
+    --ink-500: 105 112 121;
+    --ink-400: 150 156 165;
+    --ink-300: 189 194 201;
+    --ink-200: 220 223 227;
+
+    /* Paper · surfaces */
+    --page: 247 247 249;
+
+    /* ---- the pale gradient plates -------------------------------------
+       `.grad-steel`, `.grad-ember` and `.grad-cover` were literal
+       light-to-lighter gradients in the utility itself, so a dark theme could
+       not reach them: the Copilot hero stayed a bright peach plate and its
+       white title vanished into it. Routing them through tokens means the
+       dark blocks redefine a VALUE rather than having to out-specify a
+       utility class, which is what makes the override independent of import
+       order. `.grad-flare` and `.grad-graphite` are absent on purpose -- one
+       is the brand, the other is already dark. */
+    --grad-steel: linear-gradient(160deg, #ffffff 0%, #f5f6f8 46%, #eceef1 100%);
+    --grad-steel-r: linear-gradient(90deg, #f7f8f9 0%, #eef0f3 100%);
+    --grad-ember: linear-gradient(135deg, #fff1e8 0%, #ffd9c2 55%, #ffbe97 100%);
+    --grad-cover: linear-gradient(118deg, #ffe9dc 0%, #fff4ed 38%, #ffffff 78%);
+    --paper: 255 255 255;
+    --paper-50: 250 250 251;
+    --paper-100: 242 242 245;
+    --paper-200: 232 232 237;
+
+    /* Status · hue is meaning, so it never changes between themes; only the
+       lightness moves so it stays legible on whichever ground it lands on.
+       These light values are the AA-on-white variants already in use. */
+    --status-ok: 31 122 108;
+    --status-warn: 178 106 0;
+    --status-danger: 196 38 24;
+    --status-info: 91 100 114;
+
+    /* PwC SURFACES that carry text. The brand's oranges and reds are fixed
+       in both themes -- they are the brand -- but `mist`, `sand`, `peach`
+       and `ink` are a background and a foreground, and a fixed pale surface
+       under themed near-white text is unreadable. */
+    --pwc-ink: 31 31 31;
+    --pwc-mist: 241 243 245;
+    --pwc-sand: 245 242 239;
+    --pwc-peach: 253 229 212;
+    --pwc-peach-deep: 251 213 184;
+    --pwc-charcoal: 45 45 45;
+
+    /* BRAND-COLOURED TEXT, separate from the brand FILL.
+       `#D04A02` is 4.5:1 on white and 3.4:1 on a dark page; `#B03E02`, the
+       link tint, falls to 2.4:1. Both are unreadable as body text in dark
+       mode. This is not re-theming the brand -- `brand-500` and `brand-600`
+       are untouched and every orange fill stays exactly as it is. It is the
+       same hue lifted so it can be READ, which is what the brand's own
+       contrast rule asks for. */
+    --brand-text: 208 74 2;
+
+    /* PALE BRAND SURFACES. `bg-brand-50` is a chip background under themed
+       text; left pale in dark mode it is near-white ink on near-white peach. */
+    --brand-surface: 255 244 237;
+    --brand-surface-2: 255 232 212;
+
+    /* The hairline ladder. Structural rules are quieter than panel edges,
+       which are quieter than the edge of something you can click — so weight
+       reads as interactivity rather than as decoration. */
+    --hair-structural: rgba(20, 23, 28, 0.06);
+    --hair-panel: rgba(20, 23, 28, 0.07);
+    --hair-interactive: rgba(20, 23, 28, 0.1);
+    --focus: #d04a02;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  /* THE ONE CONTROL BROWSERS DRAW THEMSELVES AND STYLE LIKE A LABEL.
+     `input[type=file]` renders a real button, and every browser gives it the
+     default arrow rather than the pointer every other button in this product
+     has — so "Choose files" reads as text until you happen to click it.
+
+     Written here, once, as an element rule rather than as a `file:cursor-pointer`
+     class on each input. There are eight file inputs across Helix and the
+     shell, each with its own hand-written `file:` classes, and a ninth added
+     tomorrow would have started out wrong again. */
+  input[type='file']::file-selector-button {
+    cursor: pointer;
+  }
+
+  body {
+    @apply bg-page font-sans text-[14.5px] text-ink-700 antialiased;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display tracking-tightest text-ink-900;
+  }
+
+  /* Body leading is exactly 1.5 in both PwC publications — 11pt on a 16.5pt
+     baseline, 9.5pt on 14.25pt. A measurement, not a house preference. */
+  p {
+    line-height: 1.5;
+  }
+
+  /* Identifiers, digests and scope paths line up in columns only if their
+     digits do. */
+  code,
+  kbd,
+  samp,
+  pre {
+    font-variant-numeric: tabular-nums;
+  }
+
+  *::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: rgba(20, 23, 28, 0.14);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: rgba(20, 23, 28, 0.26);
+    background-clip: padding-box;
+  }
+
+  /* Landing uses an in-page overlay indicator; remove only its native viewport
+     gutter so dark sections can reach the physical edge of the window. */
+  html:has(.landing-page) {
+    scrollbar-width: none;
+  }
+  html:has(.landing-page)::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+  }
+
+  ::selection {
+    background: rgba(208, 74, 2, 0.14);
+  }
+
+  /* One focus treatment, everywhere, at 2px with a 2px offset. Keyboard
+     operation of a governance console is not an accessibility nicety — it is
+     how an auditor moves through a table of four thousand rows. */
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* Motion is a signal here, not a texture. Somebody who has asked their OS to
+     stop moving things has told us something, and a governance surface is the
+     last place to argue with them. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  /* ---- Chips ------------------------------------------------------------ */
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-mono font-medium leading-none;
+  }
+  .chip-dark {
+    @apply border-ink-900/[0.10] bg-ink-900/[0.03] text-ink-600;
+  }
+  .chip-light {
+    @apply border-ink-900/[0.10] bg-paper text-ink-700 shadow-card-soft;
+  }
+  .chip-brand {
+    @apply border-brand-500/25 bg-brand-50 text-brand-600;
+  }
+  .chip-ink {
+    @apply border-transparent bg-ink-900 text-paper;
+  }
+  /* Hollow is not a style, it is a meaning: nothing is bound here yet. It has
+     no fill because there is nothing behind it. */
+  .chip-hollow {
+    @apply border-dashed border-ink-900/[0.22] bg-transparent text-ink-400;
+  }
+  .chip-struck {
+    @apply line-through decoration-[1.5px];
+  }
+
+  /* ---- Buttons ---------------------------------------------------------- */
+  .btn {
+    @apply inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-[13px] font-semibold transition-all duration-150 ease-swift disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none;
+  }
+  .btn:active:not(:disabled) {
+    transform: translateY(0.5px);
+  }
+  .btn-xs {
+    @apply gap-1 rounded-md px-2 py-1 text-[11.5px];
+  }
+  .btn-sm {
+    @apply gap-1.5 px-3 py-1.5 text-[12.5px];
+  }
+  .btn-lg {
+    @apply gap-2.5 px-5 py-2.5 text-[14px];
+  }
+  /* The primary action, in the PwC logo orange.
+
+     `#FF5100` is the mark orange sampled from pwc.in — the colour of the
+     swoosh — and it is what the product's primary buttons wear, by explicit
+     product decision. It is 3.30:1 against white, so it is confined to what it
+     is good at: a solid fill carrying a short label at 13px semibold or larger
+     (`.btn` sets exactly that), and large decorative geometry. It is never a
+     text colour and never sits behind body copy — links and small type use
+     `.btn-link`'s `#B03E02` at 5.94:1.
+
+     Hover DARKENS to `#D04A02` (4.50:1) rather than lightening, so the moment
+     a pointer is on the control is the moment it reads most clearly. That also
+     matches `.btn-pwc` on the public site, so the two surfaces agree. */
+  .btn-brand {
+    @apply bg-pwc-logo-bright text-paper hover:bg-brand-500 hover:shadow-glow;
+  }
+  .btn-ink {
+    @apply bg-ink-900 text-paper hover:bg-ink-800;
+  }
+  .btn-light {
+    @apply border border-ink-900/[0.12] bg-paper text-ink-800 shadow-card-flat hover:border-ink-900/25 hover:text-ink-900;
+  }
+  .btn-ghost {
+    @apply text-ink-600 hover:bg-ink-900/[0.05] hover:text-ink-900;
+  }
+  .btn-danger {
+    @apply border border-danger/25 bg-danger/[0.06] text-danger hover:bg-danger/[0.12];
+  }
+  /* A destructive action that is already confirmed and is now simply the
+     button you press. Solid, so it can never be mistaken for the cancel. */
+  .btn-danger-solid {
+    @apply bg-danger text-paper hover:brightness-110;
+  }
+  .btn-link {
+    /* #B03E02 at 5.94:1 — 4.50:1 is not a margin to rely on under an
+       underline at 13px. */
+    @apply px-0 py-0 font-semibold text-brand-600 underline decoration-brand-600/30 underline-offset-[3px] hover:decoration-brand-600;
+  }
+
+  /* ---- Surfaces --------------------------------------------------------- */
+  /* `.panel` is the surface 37 screens are built from, so the plane-1 treatment
+     is applied HERE rather than swept through every page: an inset top
+     highlight so the sheet catches the light, and a warm drop shadow so it
+     sits on the page instead of being cut out of it. */
+  .panel {
+    @apply rounded-2xl border border-ink-900/[0.07] bg-paper;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 1px 2px rgba(20, 23, 28, 0.03),
+      0 14px 32px -26px rgba(80, 40, 10, 0.28);
+  }
+  .panel-tight {
+    @apply rounded-xl border border-ink-900/[0.07] bg-paper-50;
+  }
+  .card-raised {
+    @apply rounded-2xl border border-ink-900/[0.07] bg-paper transition-all duration-200 ease-swift;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 1px 2px rgba(20, 23, 28, 0.03);
+  }
+  .card-raised:hover {
+    @apply -translate-y-0.5 border-ink-900/[0.12];
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 2px 6px -2px rgba(20, 23, 28, 0.06),
+      0 26px 52px -30px rgba(80, 40, 10, 0.4);
+  }
+  /* The peach card — PwC's only "raised" surface, measured from the playbook. */
+  .surface-accent {
+    @apply rounded-2xl border border-brand-200/70 bg-brand-50;
+  }
+  .hairline {
+    @apply border-ink-900/[0.07];
+  }
+  /* Governance surfaces are quiet and still: flat tint, hairline, no lift, no
+     transition. An attention band that animates is asking to be dismissed. */
+  .surface-quiet {
+    @apply rounded-xl border border-ink-900/[0.07] bg-paper-50;
+  }
+
+  /* ---- Left rail -------------------------------------------------------- */
+  .nav-link {
+    @apply relative flex items-center gap-3 rounded-xl px-3 py-[9px] text-[13.5px] font-medium text-ink-500 transition-all duration-150 ease-swift;
+  }
+  .nav-link:hover {
+    @apply bg-ink-900/[0.035] text-ink-800;
+  }
+  .nav-link-active {
+    @apply bg-brand-500/[0.09] font-semibold text-brand-600;
+  }
+  .nav-link-active::before {
+    content: '';
+    @apply absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-pwc-logo-bright;
+  }
+
+  /* ---- Cockpit tabs ----------------------------------------------------- */
+  .subtab {
+    /* `shrink-0` matters more than it looks. In a flex row that scrolls, an
+       item still shrinks by default -- `whitespace-nowrap` only stops it
+       WRAPPING -- so each tab added squeezed every other one narrower until
+       the labels crowded their icons. Holding intrinsic width is what makes
+       the strip scroll instead of compress. */
+    @apply relative inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3.5 py-3 text-[13px] font-medium text-ink-400 transition-colors duration-150;
+  }
+
+  /* The strip itself. A hidden scrollbar on a row that scrolls is a secret:
+     nothing on screen says the tabs continue past the edge. This keeps a slim
+     one, and fades the trailing edge so a clipped tab reads as "there is more"
+     rather than as a rendering fault. */
+  .tabstrip {
+    @apply flex gap-1 overflow-x-auto scroll-smooth;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(0 0 0 / 0.18) transparent;
+  }
+  .tabstrip::-webkit-scrollbar {
+    height: 4px;
+  }
+  .tabstrip::-webkit-scrollbar-thumb {
+    background-color: rgb(0 0 0 / 0.18);
+    border-radius: 9999px;
+  }
+  .tabstrip::-webkit-scrollbar-thumb:hover {
+    background-color: rgb(0 0 0 / 0.32);
+  }
+  .tabstrip::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .subtab:hover {
+    @apply text-ink-700;
+  }
+  .subtab-active {
+    @apply font-semibold text-ink-900;
+  }
+  /* The signature PwC heading treatment — a 1pt rule directly beneath, never
+     full width. Here it marks the active tab. */
+  .subtab-active::after {
+    content: '';
+    @apply absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-pwc-logo-bright;
+  }
+
+  /* ---- Data table ------------------------------------------------------- */
+  .tbl {
+    @apply w-full border-collapse text-[13px];
+  }
+  .tbl thead th {
+    @apply border-b border-ink-900/[0.08] px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-400;
+  }
+  .tbl tbody td {
+    @apply border-b border-ink-900/[0.05] px-3 py-2.5 align-middle text-ink-700;
+  }
+  .tbl tbody tr:hover td {
+    @apply bg-ink-900/[0.015];
+  }
+  /* The windowed table (DataTable.tsx) is a grid, not a <table>: a row has to
+     be absolutely positionable for 50k rows to survive. These carry the same
+     visual contract as .tbl so the two never diverge. */
+  /* Row backgrounds are OPAQUE, not tinted. A sticky identity column inherits
+     its row's background, and a translucent one would let forty columns of
+     scrolling text slide underneath the very thing being pinned. */
+  .dt-head {
+    @apply sticky top-0 z-10 border-b border-ink-900/[0.08] bg-paper-50 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-400;
+  }
+  .dt-cell {
+    @apply flex min-w-0 items-center gap-2 px-3 text-[13px] text-ink-700;
+  }
+  .dt-row {
+    @apply border-b border-ink-900/[0.05] bg-paper transition-colors duration-150;
+  }
+  .dt-row:hover {
+    @apply bg-paper-50;
+  }
+  .dt-row-selected,
+  .dt-row-selected:hover {
+    @apply bg-brand-50;
+  }
+  /* The keyboard cursor. Painted as an overlay rather than as the row's own
+     box-shadow, so the pinned identity column does not sit on top of the left
+     edge of the ring and eat the very cue it exists to give. */
+  .dt-row-focus {
+    @apply relative;
+  }
+  .dt-row-focus::after {
+    content: '';
+    @apply pointer-events-none absolute inset-0 z-[3];
+    box-shadow: inset 0 0 0 2px var(--focus);
+  }
+  /* Identity stays on screen. Losing which row you are on while scrolling
+     sideways through forty columns is how the wrong object gets approved. */
+  .dt-sticky {
+    @apply sticky left-0 z-[1] bg-inherit shadow-sticky-col;
+  }
+
+  /* ---- Form primitives -------------------------------------------------- */
+  .field-label {
+    @apply block text-[12px] font-semibold tracking-tight text-ink-700;
+  }
+  .field-input {
+    @apply block w-full rounded-lg border border-ink-900/[0.14] bg-paper px-3 py-2 text-[13.5px] text-ink-900 shadow-card-flat transition-all duration-150 ease-swift placeholder:text-ink-300;
+  }
+  .field-input:hover:not(:disabled):not([aria-invalid='true']) {
+    @apply border-ink-900/25;
+  }
+  .field-input:focus {
+    @apply border-brand-500 outline-none ring-2 ring-brand-500/20;
+  }
+  .field-input:disabled {
+    @apply cursor-not-allowed border-ink-900/[0.08] bg-paper-100 text-ink-400;
+  }
+  .field-input[aria-invalid='true'] {
+    @apply border-danger/60 ring-2 ring-danger/[0.12];
+  }
+  .field-hint {
+    @apply text-[11.5px] leading-snug text-ink-400;
+  }
+  .field-error {
+    @apply flex items-start gap-1.5 text-[11.5px] font-medium leading-snug text-danger;
+  }
+
+  /* ---- Overlay chrome --------------------------------------------------- */
+  .scrim {
+    @apply fixed inset-0 bg-ink-900/25 backdrop-blur-[2px];
+  }
+  .overlay-card {
+    @apply rounded-2xl border border-ink-900/[0.07] bg-paper shadow-dialog;
+  }
+
+  /* ---- Keyboard hint ---------------------------------------------------- */
+  .kbd {
+    @apply inline-flex h-[18px] min-w-[18px] items-center justify-center rounded border border-ink-900/10 bg-paper-100 px-1.5 font-mono text-[10px] font-medium text-ink-400;
+  }
+
+  /* ---- Live narration --------------------------------------------------- */
+  .console {
+    @apply overflow-y-auto rounded-xl border border-ink-900/[0.07] bg-ink-900 p-3 font-mono text-[11.5px] leading-[1.65] text-ink-200;
+  }
+  .console-phase {
+    @apply mt-2 select-none text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-400 first:mt-0;
+  }
+}
+
+@layer utilities {
+  .bg-dots {
+    background-image: radial-gradient(rgba(20, 23, 28, 0.05) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+  .glass {
+    @apply bg-paper/80 backdrop-blur-xl;
+  }
+  .text-sheen {
+    @apply bg-brand-sheen bg-clip-text text-transparent;
+  }
+  /* ---- A panel that scrolls has to LOOK like it scrolls ------------------
+     The global thumb is rgba(20,23,28,0.14) behind a 2px transparent border —
+     about five pixels of 14%-opacity grey. On the page that reads as a quiet
+     detail; in a drawer standing on white it is invisible, so a panel with
+     three screens of content below the fold looks like a panel that ends at
+     the fold. Two people in a row reported the drawer "does not scroll" when
+     it was scrolling perfectly well and simply never said so.
+
+     Scoped to `.panel-scroll` rather than raised globally: the faint treatment
+     is right for the page, and the fix is for surfaces whose own edge is the
+     only clue that there is more below it. */
+  .panel-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(20, 23, 28, 0.3) transparent;
+  }
+  .panel-scroll::-webkit-scrollbar {
+    width: 10px;
+  }
+  .panel-scroll::-webkit-scrollbar-thumb {
+    background: rgba(20, 23, 28, 0.3);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  .panel-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(20, 23, 28, 0.48);
+    background-clip: padding-box;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  /* Wide content scrolls inside its own box. The page body never scrolls
+     sideways — that is how a dense table stops breaking the whole layout. */
+  .scroll-x {
+    @apply overflow-x-auto overscroll-x-contain;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .skeleton {
+    @apply relative overflow-hidden rounded bg-ink-900/[0.05];
+  }
+  .skeleton::after {
+    content: '';
+    @apply absolute inset-0 -translate-x-full animate-shimmer;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+  }
+  /* Screen-reader-only, used by Gate to hang a deny reason off
+     aria-describedby without printing it twice on screen. */
+  .sr-only-abs {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border-width: 0;
+  }
+}
+
+/* ==========================================================================
+   Rendered markdown.
+
+   Governance documents are read, not skimmed. The measure is capped, the
+   leading is the PwC 1.5, and the heading rule is the same 2px brand rule that
+   marks an active tab — one idea, used twice.
+   ========================================================================== */
+.prose-helix {
+  @apply text-[13.5px] leading-[1.62] text-ink-700;
+}
+.prose-helix > * + * {
+  margin-top: 12px;
+}
+.prose-helix h1,
+.prose-helix h2,
+.prose-helix h3,
+.prose-helix h4 {
+  @apply font-display font-semibold tracking-tightest text-ink-900;
+}
+.prose-helix h1 {
+  @apply text-[21px];
+  margin-top: 24px;
+}
+.prose-helix h2 {
+  @apply relative text-[17px];
+  margin-top: 22px;
+  padding-bottom: 6px;
+}
+.prose-helix h2::after {
+  content: '';
+  @apply absolute bottom-0 left-0 h-[2px] w-9 rounded-full bg-pwc-logo-bright;
+}
+.prose-helix h3 {
+  @apply text-[14.5px];
+  margin-top: 18px;
+}
+.prose-helix h4 {
+  @apply text-[13px] uppercase tracking-[0.1em] text-ink-500;
+  margin-top: 16px;
+}
+.prose-helix ul,
+.prose-helix ol {
+  padding-left: 20px;
+}
+.prose-helix ul {
+  list-style: disc;
+}
+.prose-helix ol {
+  list-style: decimal;
+}
+.prose-helix li + li {
+  margin-top: 4px;
+}
+.prose-helix li::marker {
+  @apply text-ink-300;
+}
+.prose-helix a {
+  @apply font-medium text-brand-600 underline decoration-brand-600/30 underline-offset-2;
+}
+.prose-helix a:hover {
+  @apply decoration-brand-600;
+}
+.prose-helix strong {
+  @apply font-semibold text-ink-900;
+}
+.prose-helix code {
+  @apply rounded border border-ink-900/[0.07] bg-ink-900/[0.04] px-1 py-px font-mono text-[12px] text-ink-800;
+}
+.prose-helix pre {
+  @apply scroll-x rounded-xl border border-ink-900/[0.07] bg-ink-900 p-3 font-mono text-[12px] leading-[1.6] text-ink-200;
+}
+.prose-helix pre code {
+  @apply border-0 bg-transparent p-0 text-inherit;
+}
+.prose-helix blockquote {
+  @apply border-l-2 border-brand-300 pl-3 text-ink-500;
+}
+.prose-helix hr {
+  @apply border-ink-900/[0.08];
+}
+.prose-helix table {
+  @apply w-full border-collapse text-[12.5px];
+}
+.prose-helix th {
+  @apply border-b border-ink-900/[0.08] px-2 py-1.5 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-400;
+}
+.prose-helix td {
+  @apply border-b border-ink-900/[0.05] px-2 py-1.5 align-top;
+}
+
+/* ==========================================================================
+   Depth, motion and material — the layer that makes this read as a product
+   rather than as a set of forms.
+
+   Three rules govern everything below, and they are what keep "richer" from
+   becoming "noisier":
+
+   · **Depth encodes altitude, never importance.** A drawer sits above a dialog
+     sits above a card because of where it is in the z-order, not because its
+     content matters more. A shadow that means "pay attention to me" competes
+     with the badge that already says so.
+   · **Motion is orientation.** Things enter from the direction they came from
+     and settle in under 400ms. Nothing loops, nothing bounces, and nothing
+     moves that a person did not just cause — an interface that animates while
+     you read it is asking for attention it has not earned.
+   · **One easing curve.** Everything moves on `--ease-swift`, which is why the
+     product reads as one hand rather than four.
+
+   `prefers-reduced-motion` already neutralises every animation in the base
+   layer above, and that stays true for all of this.
+   ========================================================================== */
+
+@layer components {
+  /* ---- Staggered entrance ------------------------------------------------
+     A list that appears all at once reads as a flash; one that resolves over
+     ~200ms reads as loading finishing. The cap at 12 matters: beyond that the
+     last row would wait almost a second, and a slow list is worse than a
+     sudden one. Rows past the cap simply arrive with the twelfth. */
+  .stagger > * {
+    animation: fade-up 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .stagger > *:nth-child(1)  { animation-delay: 0ms; }
+  .stagger > *:nth-child(2)  { animation-delay: 22ms; }
+  .stagger > *:nth-child(3)  { animation-delay: 44ms; }
+  .stagger > *:nth-child(4)  { animation-delay: 66ms; }
+  .stagger > *:nth-child(5)  { animation-delay: 88ms; }
+  .stagger > *:nth-child(6)  { animation-delay: 110ms; }
+  .stagger > *:nth-child(7)  { animation-delay: 132ms; }
+  .stagger > *:nth-child(8)  { animation-delay: 154ms; }
+  .stagger > *:nth-child(9)  { animation-delay: 176ms; }
+  .stagger > *:nth-child(10) { animation-delay: 198ms; }
+  .stagger > *:nth-child(11) { animation-delay: 220ms; }
+  .stagger > *:nth-child(n + 12) { animation-delay: 240ms; }
+
+  /* ---- Interactive surfaces ---------------------------------------------
+     The lift is 1px. It is enough to register as "this responds" and small
+     enough that a grid of twelve does not appear to breathe. */
+  .lift {
+    @apply transition-all duration-200 ease-swift;
+  }
+  .lift:hover {
+    @apply -translate-y-px shadow-card-hover;
+  }
+
+  /* A card that is also a link. The brand edge appears on hover rather than
+     sitting there permanently, so a grid of them is calm until you reach for
+     one. */
+  .tile {
+    @apply relative overflow-hidden rounded-2xl border border-ink-900/[0.07] bg-paper shadow-card-soft transition-all duration-200 ease-swift;
+  }
+  .tile:hover {
+    @apply -translate-y-px border-ink-900/[0.12] shadow-card-hover;
+  }
+  .tile::after {
+    content: '';
+    @apply pointer-events-none absolute inset-x-0 top-0 h-px opacity-0 transition-opacity duration-200;
+    background: linear-gradient(90deg, transparent, rgba(208, 74, 2, 0.5), transparent);
+  }
+  .tile:hover::after {
+    @apply opacity-100;
+  }
+
+  /* ---- the warm tile ---------------------------------------------------
+     The connector grid, carrying the same halo as the Playground bar.
+
+     THE GLOW IS A SHADOW, NOT A BORDER, for the same reason it is on the
+     composer: a saturated orange outline on a resting card reads as an error
+     in every other part of this console. At rest the halo is faint enough
+     that sixty-seven of them stay calm; on hover it lifts and the edge takes
+     the brand colour, so the one being reached for is unmistakable.
+
+     `::after` above still draws the hairline on hover — the two are additive
+     and the tile keeps its existing behaviour. */
+  .tile-warm {
+    border-color: rgb(246 211 184 / 0.9);
+    box-shadow:
+      0 1px 2px rgb(16 18 22 / 0.04),
+      0 5px 18px -10px rgb(208 74 2 / 0.22);
+  }
+  .tile-warm:hover {
+    border-color: rgb(208 74 2 / 0.55);
+    box-shadow:
+      0 2px 4px rgb(16 18 22 / 0.05),
+      0 12px 28px -12px rgb(208 74 2 / 0.42);
+  }
+  .tile-warm:focus-visible {
+    outline: none;
+    border-color: rgb(208 74 2 / 0.7);
+    box-shadow:
+      0 0 0 3px rgb(208 74 2 / 0.12),
+      0 12px 28px -12px rgb(208 74 2 / 0.42);
+  }
+
+  /* ---- The PwC parallelogram -------------------------------------------
+     The one piece of brand geometry that is genuinely PwC's rather than
+     generic enterprise chrome. Used as a rule and an accent, never as a
+     container — text inside a slanted box is unreadable at 12px. */
+  .para {
+    clip-path: polygon(20% 0%, 100% 0%, 80% 100%, 0% 100%);
+  }
+  .para-rule {
+    @apply h-[3px] w-14 bg-pwc-logo-bright;
+    clip-path: polygon(12% 0%, 100% 0%, 88% 100%, 0% 100%);
+  }
+
+  /* ---- Surfaces with material ------------------------------------------ */
+  .surface-mesh {
+    position: relative;
+    background:
+      radial-gradient(52rem 26rem at 88% -14%, rgba(254, 219, 224, 0.55), transparent 62%),
+      radial-gradient(40rem 22rem at -6% 4%, rgba(255, 232, 212, 0.5), transparent 58%),
+      #ffffff;
+  }
+  .surface-ink {
+    position: relative;
+    background:
+      radial-gradient(38rem 20rem at 82% -10%, rgba(208, 74, 2, 0.22), transparent 62%),
+      linear-gradient(155deg, #14171c 0%, #1d2127 58%, #14171c 100%);
+  }
+
+  /* A hairline that fades at both ends — separates without drawing a box. */
+  .rule-fade {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(20, 23, 28, 0.1) 18%, rgba(20, 23, 28, 0.1) 82%, transparent);
+  }
+
+  /* ---- Numerals ---------------------------------------------------------
+     `.figure` is the DEFAULT for every counted value in the product — table
+     cells, KPI tiles, inline counts — and has to stay legible from 10px up,
+     which the editorial serif is not: ITC Charter's thin strokes break down
+     well before display size (this file's own header already warns "Charter
+     at 14px in a table is just a hard-to-read table"). It shipped as
+     `font-serif` anyway and was applied to ~25 files' worth of dense
+     table cells, badges and inline counts at 10-14px — the single biggest
+     driver of the product reading as typographically inconsistent rather
+     than as one enterprise system. Sans + tabular-nums is the convention
+     every comparable enterprise product (Stripe, Datadog, Snowflake) uses
+     for a counted value at UI scale, so that is the default now.
+
+     `.figure-display` is the deliberate exception: a genuinely large, sparse,
+     headline-style number — a hero KPI, a single score anchoring a page — is
+     the one place the editorial serif still earns its keep. Reach for it only
+     above ~28px; below that it just makes a data value harder to read. */
+  .figure {
+    @apply font-sans tabular-nums tracking-tightest text-ink-900;
+    font-feature-settings: 'tnum' 1, 'lnum' 1;
+  }
+  .figure-display {
+    @apply font-serif tabular-nums tracking-tightest text-ink-900;
+    font-feature-settings: 'tnum' 1, 'lnum' 1;
+  }
+
+  /* ---- Heading scale -----------------------------------------------------
+     The same drift `.figure` had, one level up: every serif heading in the
+     product was a one-off `font-serif text-[Npx]` picked per call site, with
+     no shared token to hold two equivalent headings to the same size. Two
+     roles actually recur enough app-wide to name:
+
+     `.heading-page` — the record's own name, set as the page's one h1
+     (a connection's name, a concept's title). Found at 24px, 26px and 26px
+     for the same role in three different screens before this; 26px is what
+     two of the three already agreed on.
+
+     `.heading-intro` — the short serif line introducing a bounded surface:
+     a dialog header, an empty state's title, a callout card's headline.
+     Found ranging 18-21px across ~11 call sites for what is, in every case,
+     the same job. 19px is the value the largest cluster (dialog headers)
+     already used.
+
+     Not every serif heading belongs in one of these two — a list row's own
+     name and a card's own name are legitimately a different, denser role
+     than either tier, and were left alone rather than forced into a scale
+     that doesn't fit them. */
+  .heading-page {
+    @apply font-serif text-[26px] leading-tight text-ink-900;
+  }
+  .heading-intro {
+    @apply font-serif text-[19px] leading-tight text-ink-900;
+  }
+
+  /* ---- Live signal ------------------------------------------------------
+     Reserved for something genuinely streaming. A pulse on a static number is
+     a fabricated liveness claim, which in a governance product is the same
+     class of lie as a fake progress bar. */
+  .live-dot {
+    @apply relative inline-flex h-2 w-2 shrink-0 rounded-full bg-ok;
+  }
+  .live-dot::after {
+    content: '';
+    @apply absolute inset-0 rounded-full bg-ok;
+    animation: pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  /* ---- Rail navigation --------------------------------------------------
+     The active item gets the brand parallelogram rather than a plain bar, and
+     the icon gains weight rather than the label gaining size — a nav that
+     reflows as you move through it is a nav that never feels still. */
+  .nav-link-active::before {
+    clip-path: polygon(20% 0%, 100% 0%, 80% 100%, 0% 100%);
+    @apply h-6 w-[3.5px];
+  }
+  .nav-link .nav-num {
+    @apply w-4 shrink-0 text-right font-mono text-[9.5px] tabular-nums text-ink-300 transition-colors;
+  }
+  .nav-link-active .nav-num {
+    @apply text-brand-500;
+  }
+
+  /* ---- Scroll-edge affordance ------------------------------------------
+     A table that scrolls under a sticky header needs to look like it does.  */
+  .scroll-fade-y {
+    mask-image: linear-gradient(to bottom, transparent, #000 12px, #000 calc(100% - 12px), transparent);
+  }
+}
+
+
+/* ==========================================================================
+   AgentHelix — the public brand surface.
+
+   **`#FF5100` is the button colour**, by product decision and by observation:
+   pwc.in ships primary CTAs in the bright mark orange with white text. It is
+   3.30:1, so it does not meet WCAG AA for body-sized text — the mitigation
+   here is weight and size (13.5px semibold minimum, never a thin label), a
+   darker `#D04A02` on hover so focus and hover states are unambiguous, and
+   the rule that it is used ONLY for filled buttons and geometry. Every link,
+   every piece of running text and every small label stays on `#B03E02`
+   (5.94:1). Stated plainly so the trade is visible rather than inherited.
+
+   Nothing in this file introduces a dark surface. The platform is a light
+   product end to end; a dark band is a decision to be made once, at brand
+   level, not one that leaks in per-section.
+   ========================================================================== */
+
+@layer components {
+  /* ---- The PwC primary action ------------------------------------------ */
+  /* THE CURVE IS THE ENTERPRISE TELL.
+     These were hard 90° corners — a print treatment, and right on a printed
+     page, where nothing is clickable. On screen an enterprise console reads as
+     rounded and slightly lifted: Azure, and the signed-in product's own
+     controls, which already carry 8px (see `rule 1` in helix.css, where
+     `.btn-pwc` is exempted from the square rule for exactly this reason). The
+     public site now agrees with the product a visitor is about to sign in to. */
+  .btn-pwc {
+    @apply inline-flex items-center justify-center gap-2.5 rounded-lg bg-pwc-logo-bright px-6 py-3
+           text-[13.5px] font-semibold text-white shadow-card-light transition-all duration-200 ease-swift;
+  }
+  .btn-pwc:hover {
+    @apply bg-brand-500 shadow-glow;
+  }
+  .btn-pwc:active {
+    @apply translate-y-px shadow-card-flat;
+  }
+
+  .btn-pwc-ghost {
+    @apply inline-flex items-center justify-center gap-2.5 rounded-lg border border-pwc-logo-bright/45
+           bg-transparent px-6 py-3 text-[13.5px] font-semibold text-brand-600 transition-all
+           duration-200 ease-swift;
+  }
+  .btn-pwc-ghost:hover {
+    @apply border-pwc-logo-bright bg-pwc-logo-bright text-white;
+  }
+
+  /* ---- Editorial media --------------------------------------------------
+     The zoom is on the IMAGE inside a clipped frame, never on the frame — so
+     the picture grows behind a fixed edge rather than the card itself moving
+     and nudging everything beside it. */
+  .media-zoom {
+    @apply relative overflow-hidden;
+  }
+  .media-zoom img {
+    @apply h-full w-full object-cover transition-transform ease-swift;
+    /* Written as the property rather than as an arbitrary duration utility.
+       `tailwindcss-animate` — which AgentFabric needs and this file did not
+       have when it lived alone — also registers the duration scale, so a
+       bracketed duration now matches both `transition-duration` and
+       `animation-duration` and Tailwind refuses it as ambiguous. The named
+       steps resolve fine; only the bracket form is ambiguous. The emitted CSS
+       is identical, so nothing about this animation changed. */
+    transition-duration: 900ms;
+  }
+  .media-zoom:hover img {
+    @apply scale-[1.07];
+  }
+
+  /* A card that lifts and reveals a brand hairline. */
+  .card-pwc {
+    @apply relative overflow-hidden rounded-xl border border-ink-900/[0.09] bg-paper shadow-card-light
+           transition-all duration-300 ease-swift;
+  }
+  .card-pwc:hover {
+    @apply -translate-y-1 border-ink-900/[0.14] shadow-card-hover;
+  }
+  .card-pwc::before {
+    content: '';
+    @apply pointer-events-none absolute inset-x-0 top-0 h-[3px] scale-x-0 bg-pwc-logo-bright
+           transition-transform duration-300 ease-swift;
+    transform-origin: left;
+  }
+  .card-pwc:hover::before {
+    @apply scale-x-100;
+  }
+
+  /* ---- Reveal on scroll --------------------------------------------------
+     Driven by IntersectionObserver adding `.in-view`. CSS-only so it costs no
+     main-thread work, and it degrades to "visible" if the observer never
+     fires — content that depends on JS to become readable is content that
+     sometimes is not. */
+  .reveal {
+    opacity: 0;
+    transform: translateY(22px);
+    transition:
+      opacity 700ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .reveal.in-view {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* ---- Stagger -----------------------------------------------------------
+     The single thing that separates pwc.com's scroll from a generic fade: its
+     groups arrive in SEQUENCE, so the eye is led left-to-right through a row
+     instead of being handed all four cards at once. Put `.reveal-stagger` on
+     the container and `.reveal` on the container itself; children inherit the
+     delay ladder without needing a class or an index prop each.
+
+     70ms is the step. Below ~50ms the sequence is not perceptible and you have
+     paid for nothing; above ~110ms the last card in a row of six arrives after
+     the reader has already started on the first, which reads as lag rather
+     than choreography. Capped at eight children: a delay ladder on a
+     forty-row table is a table that takes three seconds to appear. */
+  .reveal-stagger > * {
+    opacity: 0;
+    transform: translateY(18px);
+    transition:
+      opacity 620ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .reveal-stagger.in-view > * {
+    opacity: 1;
+    transform: none;
+  }
+  .reveal-stagger.in-view > *:nth-child(1) { transition-delay: 0ms; }
+  .reveal-stagger.in-view > *:nth-child(2) { transition-delay: 70ms; }
+  .reveal-stagger.in-view > *:nth-child(3) { transition-delay: 140ms; }
+  .reveal-stagger.in-view > *:nth-child(4) { transition-delay: 210ms; }
+  .reveal-stagger.in-view > *:nth-child(5) { transition-delay: 280ms; }
+  .reveal-stagger.in-view > *:nth-child(6) { transition-delay: 350ms; }
+  .reveal-stagger.in-view > *:nth-child(7) { transition-delay: 420ms; }
+  .reveal-stagger.in-view > *:nth-child(n + 8) { transition-delay: 490ms; }
+
+  /* ---- The editorial headline --------------------------------------------
+     PwC's display lines rise out of a mask rather than fading in place — the
+     headline is the one piece of motion the brand actually signs. It needs a
+     wrapper with `overflow: hidden` so the glyph descenders are clipped by the
+     mask rather than escaping it, which is why this is two rules and not one. */
+  .display-reveal {
+    overflow: hidden;
+    display: block;
+    /* Descenders sit BELOW the line box. At `leading-[1.06]` on a 56px display
+       face the 'g' of "AgentHelix" fell outside it, and `overflow: hidden` —
+       the thing that makes the rise a rise — sliced it flat. Padding the mask
+       gives the tail room; the equal negative margin takes the space back, so
+       the reveal still starts fully hidden and nothing below shifts down. */
+    padding-bottom: 0.16em;
+    margin-bottom: -0.16em;
+  }
+  .display-reveal > * {
+    display: block;
+    transform: translateY(100%);
+    transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .display-reveal.in-view > *,
+  .in-view .display-reveal > * {
+    transform: none;
+  }
+
+  /* ---- The brand rule -----------------------------------------------------
+     The short orange keyline that opens a PwC section. It draws itself in.
+     Uses the MARK orange deliberately: it carries no text, so the 3.30:1 that
+     disqualifies it for copy is irrelevant here. */
+  .brand-rule {
+    display: block;
+    height: 3px;
+    width: 64px;
+    background: var(--brand-mark);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 760ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .brand-rule.in-view,
+  .in-view .brand-rule {
+    transform: scaleX(1);
+  }
+
+  /* ---- The value-flow sweep ----------------------------------------------
+     The Sankey on the landing page wipes in left-to-right, the way the
+     reference's does — the eye follows the ribbons from the scattered systems
+     to the governed planes, which IS the argument the diagram makes. A fade
+     would show the same pixels and say nothing. Negative insets so the sweep
+     never clips a ribbon's anti-aliased edge at rest. */
+  .value-flow .vf-sweep {
+    clip-path: inset(-2% 102% -2% -2%);
+    transition: clip-path 1600ms cubic-bezier(0.16, 1, 0.3, 1) 150ms;
+  }
+  .value-flow.in-view .vf-sweep {
+    clip-path: inset(-2% -2% -2% -2%);
+  }
+  .vf-ribbon {
+    transition:
+      opacity 450ms ease,
+      fill 450ms ease;
+  }
+  .vf-ribbon:hover {
+    opacity: 0.9;
+  }
+
+  /* The live ribbons breathe — the reference's flows read as MOVING, and a
+     gentle opacity pulse is the honest cheap version of that: pure
+     compositor work, no layout, no per-frame JS. */
+  .vf-live {
+    animation: vf-pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes vf-pulse {
+    0%,
+    100% {
+      opacity: 0.3;
+    }
+    50% {
+      opacity: 0.48;
+    }
+  }
+
+  /* Everything in the diagram that changes state, changes state SMOOTHLY.
+     SVG fills honour CSS transitions, which is what turns a React state flip
+     into the reference's cross-fade rather than a hard swap. */
+  .value-flow text,
+  .value-flow rect {
+    transition:
+      fill 450ms ease,
+      opacity 450ms ease;
+  }
+
+  /* The arrow on the active plane nudges toward the edge — the reference's
+     blocks carry the same tell. The class sits on an INNER group whose only
+     transform is this animation; the outer group holds the positioning
+     `transform` attribute, because a CSS transform animation REPLACES an SVG
+     attribute transform and would otherwise teleport the arrow to (0,0). */
+  .vf-arrow {
+    animation: vf-nudge 1.6s ease-in-out infinite;
+  }
+  @keyframes vf-nudge {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    50% {
+      transform: translateX(5px);
+    }
+  }
+
+  /* ONE reduced-motion block for every primitive above. A reader who has asked
+     the OS for less motion gets the finished state instantly — never a
+     half-played animation, and never a hidden element. */
+  @media (prefers-reduced-motion: reduce) {
+    .reveal,
+    .reveal-stagger > *,
+    .display-reveal > * {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+    .brand-rule {
+      transform: scaleX(1);
+      transition: none;
+    }
+    .value-flow .vf-sweep {
+      clip-path: none;
+      transition: none;
+    }
+    .vf-live,
+    .vf-arrow {
+      animation: none;
+    }
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Canvas surfaces — lineage, ER, the Business Graph.
+
+   One place, because three screens draw the same kind of card and a card that
+   looks different on the lineage view than on the ontology view reads as two
+   different products. The elevation ladder here is deliberately shallow: on a
+   canvas, depth means SELECTION, so spending it on decoration leaves nothing
+   to say "this one" with.
+   --------------------------------------------------------------------------- */
+@layer components {
+  .canvas-surface {
+    background:
+      radial-gradient(1200px 420px at 12% -8%, rgba(254, 219, 224, 0.34), transparent 60%),
+      linear-gradient(180deg, #fdfdfd 0%, #f7f8f9 100%);
+  }
+
+  .canvas-card {
+    border-radius: 14px;
+    border: 1px solid rgba(20, 23, 28, 0.09);
+    background: #fff;
+    padding: 11px 13px;
+    box-shadow:
+      0 1px 2px rgba(20, 23, 28, 0.05),
+      0 6px 16px -12px rgba(20, 23, 28, 0.22);
+  }
+  .canvas-card:hover {
+    border-color: rgba(20, 23, 28, 0.18);
+    box-shadow:
+      0 1px 2px rgba(20, 23, 28, 0.06),
+      0 12px 28px -16px rgba(20, 23, 28, 0.3);
+  }
+  .canvas-card:focus-visible {
+    outline: 2px solid #d04a02;
+    outline-offset: 2px;
+  }
+
+  /* Selection is a RING, not a fill. A filled card changes its own text
+     contrast and every badge inside it has to be restyled for the new ground;
+     a ring leaves the content alone and still reads at a glance. */
+  .canvas-card--selected {
+    position: relative;
+    border-color: #d04a02;
+    box-shadow:
+      0 0 0 3px rgba(208, 74, 2, 0.14),
+      0 12px 30px -16px rgba(208, 74, 2, 0.4);
+  }
+
+  /* The PwC parallelogram, as the "you are here" mark.
+
+     The same shape the sidebar puts against its active area and the document
+     rail puts against its current page. Three surfaces, one mark: a person who
+     has learned what it means on one screen has learned it everywhere, which
+     is the entire return on having a brand shape at all. Pure geometry, so
+     `#FF5100` is the correct orange here where it would not be behind text. */
+  .canvas-card--selected::before {
+    content: '';
+    position: absolute;
+    left: 11px;
+    top: -1px;
+    width: 26px;
+    height: 3px;
+    background: #ff5100;
+    clip-path: polygon(20% 0%, 100% 0%, 80% 100%, 0% 100%);
+  }
+
+  /* The eyebrow every canvas card opens with: TABLE, ENTITY, METRIC. */
+  .canvas-eyebrow {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #969ca5;
+  }
+
+  /* A column row inside an expanded table card. Dense on purpose — this is a
+     schema, and a schema you have to scroll is a schema you skim. */
+  .canvas-col {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 13px;
+    font-size: 11px;
+    line-height: 1.45;
+    border-top: 1px solid rgba(20, 23, 28, 0.05);
+  }
+  .canvas-col:hover {
+    background: rgba(20, 23, 28, 0.028);
+  }
+  .canvas-col--linked {
+    background: rgba(208, 74, 2, 0.05);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   The document viewer's page rail.
+
+   The active page is marked with the PwC parallelogram rather than a plain
+   bar — the same mark the sidebar uses for its active area, so "you are here"
+   means one thing everywhere in the product rather than three.
+   --------------------------------------------------------------------------- */
+@layer components {
+  .doc-rail-mark {
+    @apply absolute left-0 top-1/2 h-4 w-[3px] -translate-y-1/2 bg-pwc-logo-bright;
+    clip-path: polygon(20% 0%, 100% 0%, 80% 100%, 0% 100%);
+  }
+}
+
+/* Area 14 — the blast-radius signature. One ripple when a trace runs: the
+   change propagating outward, felt before it is read. Reduced-motion users
+   get a plain button; the animation is flavour, never information. */
+@keyframes blast-ripple {
+  0% { box-shadow: 0 0 0 0 rgba(255, 81, 0, 0.35); }
+  100% { box-shadow: 0 0 0 26px rgba(255, 81, 0, 0); }
+}
+.blast-ripple { animation: blast-ripple 0.9s cubic-bezier(0.16, 1, 0.3, 1) 2; }
+@media (prefers-reduced-motion: reduce) { .blast-ripple { animation: none; } }
+
+/* ===========================================================================
+   The elevation & gradient layer.
+
+   The product read flat: nearly every surface was `white + hairline`, so a KPI,
+   a table and an explanatory note all sat on the same plane and the eye had
+   nothing to rank. Depth here is INFORMATION, not decoration — three planes and
+   no more:
+
+     · plane 0   the page
+     · plane 1   content surfaces — panels, tables, list rows        .elev-1
+     · plane 2   things that summarise or act on plane 1 — KPI       .elev-2
+                 tiles, feature cards, chart cards
+     · plane 3   things that float above everything — drawers,       .elev-3
+                 dialogs, popovers
+
+   The shadows are TINTED WARM, `rgba(80,40,10,…)` rather than neutral grey,
+   because every accent in this product is orange and a neutral shadow under a
+   warm surface reads as a second light source in the room.
+
+   Gradients follow the two PwC ramps and nothing else: grey-on-grey for
+   structure, peach-to-orange for accent. A gradient that introduces a third
+   hue has left the brand.
+   =========================================================================== */
+@layer components {
+  /* ---- Planes ----------------------------------------------------------- */
+  .elev-1 {
+    box-shadow:
+      0 1px 2px rgba(20, 23, 28, 0.03),
+      0 10px 26px -22px rgba(80, 40, 10, 0.28);
+  }
+  .elev-2 {
+    box-shadow:
+      0 1px 1px rgba(20, 23, 28, 0.02),
+      0 2px 5px -2px rgba(20, 23, 28, 0.05),
+      0 18px 40px -28px rgba(80, 40, 10, 0.34);
+  }
+  .elev-3 {
+    box-shadow:
+      0 2px 6px -2px rgba(20, 23, 28, 0.07),
+      0 30px 70px -34px rgba(80, 40, 10, 0.42);
+  }
+
+  /* The card the whole product is built from. An inset top highlight plus a
+     warm drop shadow is what makes a white rectangle read as a raised sheet
+     rather than as a hole cut in the page. */
+  .surface-card {
+    @apply relative rounded-2xl border border-ink-900/[0.07] bg-paper;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 1px 2px rgba(20, 23, 28, 0.03),
+      0 14px 32px -26px rgba(80, 40, 10, 0.3);
+    transition:
+      transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .surface-card-hover:hover {
+    transform: translateY(-3px);
+    border-color: rgba(255, 81, 0, 0.28);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 2px 6px -2px rgba(20, 23, 28, 0.06),
+      0 28px 56px -30px rgba(80, 40, 10, 0.42);
+  }
+
+  /* A card that carries the brand: a hairline of orange along the top edge
+     which resolves on hover. Reserved for the featured items in a collection —
+     if every card has it, it marks nothing. */
+  .surface-card-brand::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    border-radius: 16px 16px 0 0;
+    background: linear-gradient(90deg, #ff5100 0%, #fb8c4b 45%, rgba(255, 81, 0, 0) 100%);
+    opacity: 0.85;
+    transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .surface-card-brand:hover::before {
+    opacity: 1;
+  }
+
+  /* ---- Gradients -------------------------------------------------------- */
+  /* Light grey to mid grey. The structural gradient: page bands, table heads,
+     anything that should recede rather than advance. */
+  .grad-steel {
+    background-image: var(--grad-steel);
+  }
+  .grad-steel-r {
+    background-image: var(--grad-steel-r);
+  }
+  /* Light orange to bright orange. The accent gradient: primary actions, the
+     mark, and the one number on a page that matters. */
+  .grad-flare {
+    background-image: linear-gradient(135deg, #ff7a33 0%, #ff5100 52%, #d04a02 100%);
+  }
+  .grad-ember {
+    background-image: var(--grad-ember);
+  }
+  /* The PwC cover wash — peach into white, behind a page hero. */
+  .grad-cover {
+    background-image: var(--grad-cover);
+  }
+  /* The one dark editorial band an area is allowed. */
+  .grad-graphite {
+    background-image: linear-gradient(140deg, #23272e 0%, #14171c 58%, #1b1512 100%);
+  }
+
+  /* ---- Depth details ---------------------------------------------------- */
+  /* The isometric parallelogram field from the PwC covers, as a tileable
+     background: two repeating gradients, no image. It gives a flat band the
+     texture that makes a page feel built rather than printed. */
+  .bg-iso {
+    background-image:
+      repeating-linear-gradient(60deg, rgba(255, 81, 0, 0.05) 0 1px, transparent 1px 22px),
+      repeating-linear-gradient(-60deg, rgba(255, 81, 0, 0.05) 0 1px, transparent 1px 22px);
+  }
+  .bg-grid-fine {
+    background-image:
+      linear-gradient(rgba(20, 23, 28, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(20, 23, 28, 0.035) 1px, transparent 1px);
+    background-size: 26px 26px;
+  }
+
+  /* A specular sheen across the top of a saturated surface. The single
+     cheapest thing that makes a filled shape read as an object with a light on
+     it rather than as a coloured rectangle. */
+  .sheen::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+      160deg,
+      rgba(255, 255, 255, 0.26) 0%,
+      rgba(255, 255, 255, 0.06) 34%,
+      rgba(255, 255, 255, 0) 62%
+    );
+  }
+
+  /* An inner rim. Pairs with .sheen to close an object off at its edge. */
+  .rim {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  }
+
+  /* ---- KPI tile --------------------------------------------------------- */
+  .kpi {
+    @apply relative overflow-hidden rounded-2xl border border-ink-900/[0.07] bg-paper px-5 py-4;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 1px 2px rgba(20, 23, 28, 0.03),
+      0 16px 34px -28px rgba(80, 40, 10, 0.34);
+    transition:
+      transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .kpi:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 2px 6px -2px rgba(20, 23, 28, 0.06),
+      0 26px 50px -30px rgba(80, 40, 10, 0.44);
+  }
+  /* The corner wash. A KPI is the one tile allowed a tint, applied as a soft
+     bloom in the corner rather than a flat fill, so the figure keeps the
+     highest contrast on the tile. */
+  .kpi-wash {
+    position: absolute;
+    right: -38px;
+    top: -46px;
+    height: 132px;
+    width: 132px;
+    border-radius: 999px;
+    filter: blur(26px);
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  /* ---- Toolbar / filter row --------------------------------------------- */
+  .toolbar-shell {
+    @apply flex flex-wrap items-center gap-2 rounded-xl border border-ink-900/[0.07] bg-paper px-2.5 py-2;
+    box-shadow: 0 1px 2px rgba(20, 23, 28, 0.03);
+  }
+  .input-search {
+    @apply h-[34px] rounded-lg border border-ink-900/[0.1] bg-paper-50 pl-8 pr-3 text-[12.5px] text-ink-800 outline-none transition-all duration-150;
+  }
+  .input-search:focus {
+    @apply border-brand-500/50 bg-paper;
+    box-shadow: 0 0 0 3px rgba(208, 74, 2, 0.12);
+  }
+  .select-quiet {
+    @apply h-[34px] cursor-pointer rounded-lg border border-ink-900/[0.1] bg-paper-50 px-2.5 text-[12.5px] font-medium text-ink-700 outline-none transition-colors duration-150;
+  }
+  .select-quiet:hover {
+    @apply border-ink-900/20 bg-paper;
+  }
+  .select-quiet:focus {
+    @apply border-brand-500/50 bg-paper;
+  }
+
+  /* ---- Rank marker ------------------------------------------------------ */
+  /* The parallelogram numeral used on featured cards. PwC's geometry, doing a
+     job: it says "1 of 5" without a sentence. */
+  .rank-mark {
+    @apply grid h-[26px] w-[30px] shrink-0 place-items-center text-[11px] font-bold text-white;
+    clip-path: polygon(18% 0%, 100% 0%, 82% 100%, 0% 100%);
+    background-image: linear-gradient(135deg, #ff7a33 0%, #ff5100 100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .surface-card,
+  .surface-card-hover:hover,
+  .kpi,
+  .kpi:hover {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* ===========================================================================
+   THE ARCHITECTURE DIAGRAM  ·  design/ArchitectureDiagram.tsx
+   ===========================================================================
+
+   Utilities everywhere else on this page; classes here, for one reason. The
+   card's rim is THREE stacked shadows plus a border plus a hover transition.
+   As Tailwind arbitrary values that is a ~200-character class string repeated
+   at six call sites, and the next person to change the glow has to change it
+   six times and get all six identical.
+
+   THE GLOW IS SHADOWS, NOT A THICKER BORDER. A border participates in layout,
+   so growing it on hover shifts the card's content by a pixel and the whole
+   grid twitches. Shadows are painted outside the box and move nothing. The
+   inner ring carries the colour; the outer one lifts the card off the well.
+
+   NOT SCOPED TO `[data-product]`. The public landing page carries no such
+   attribute (verified in the DOM), so it never meets the global squaring
+   reset in helix.css and these radii need no `!important` to survive. Inside
+   the product they would. */
+.hx-arch-card {
+  border-radius: 12px;
+  border: 1px solid rgba(253, 81, 8, 0.20);
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgba(253, 81, 8, 0.05),
+    0 1px 6px rgba(253, 81, 8, 0.07),
+    0 1px 2px rgba(16, 24, 40, 0.03);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+.hx-arch-card:hover {
+  border-color: rgba(253, 81, 8, 0.48);
+  box-shadow:
+    0 0 0 1px rgba(253, 81, 8, 0.12),
+    0 6px 18px rgba(253, 81, 8, 0.14),
+    0 3px 10px rgba(16, 24, 40, 0.05);
+}
+
+/* The quiet field a column's cards sit on. Square top corners, because the
+   orange header cap sits directly on it and a gap of rounded background
+   between the two reads as a misalignment. */
+.hx-arch-well {
+  border-radius: 0 0 14px 14px;
+  border: 1px solid rgba(253, 81, 8, 0.14);
+  border-top: 0;
+  background: rgb(var(--pwc-mist) / 0.55);
+}
+
+/* The semantic core — the one solid orange field, so it gets the glow that
+   says "this is the middle of the diagram" rather than a rim. */
+.hx-arch-core {
+  background: #ff5100;
+  box-shadow:
+    0 0 0 1px rgba(253, 81, 8, 0.35),
+    0 6px 22px rgba(253, 81, 8, 0.30);
+}
+
+/* The stage verb on the gutter. A pill, because it is a label on a path and
+   not a box in the diagram — the shape is what keeps the reader from counting
+   it as a seventh column. */
+.hx-arch-stage {
+  border-radius: 999px;
+  border: 1px solid rgba(253, 81, 8, 0.55);
+  background: #fff;
+  box-shadow:
+    0 0 0 3px rgb(var(--paper) / 1),
+    0 2px 8px rgba(253, 81, 8, 0.18);
+}
+
+/* A step on the learning ring. Sits ON the circle, so it needs an opaque
+   ground to punch through the stroke behind it. */
+.hx-arch-step {
+  border-radius: 999px;
+  border: 1px solid rgba(253, 81, 8, 0.28);
+  background: #fff;
+  box-shadow: 0 1px 6px rgba(253, 81, 8, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hx-arch-card,
+  .hx-arch-card:hover {
+    transition: none;
+  }
+}

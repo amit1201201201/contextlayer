@@ -1,0 +1,34 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "allowJs": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "forceConsistentCasingInFileNames": true,
+    "noFallthroughCasesInSwitch": true,
+    "isolatedModules": true,
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "strict": true,
+    // AgentFabric's 1,244 files were written without it and turning it on here
+    // would be a 2,000-error refactor disguised as a config line. ContextLayer
+    // and the shell are clean under full `strict`; this only relaxes the one
+    // rule that separates them.
+    "noImplicitAny": false,
+    // `@/…` is AgentFabric's alias and appears 2,538 times in it. ContextLayer
+    // and the shell use relative imports exclusively — measured, not assumed —
+    // so pointing baseUrl at AgentFabric costs them nothing.
+    "baseUrl": "src/agentfabric",
+    "paths": {
+      "@/*": ["*"],
+      "@queries/*": ["controllers/API/queries/*"]
+    }
+  },
+  "include": ["src", "e2e"]
+}

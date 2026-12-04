@@ -1,0 +1,134 @@
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sa-platform
+  namespace: agentcore-platform
+  annotations:
+    azure.workload.identity/client-id: "25500f64-a313-4475-8d02-fa021d741217"
+  labels:
+    azure.workload.identity/use: "true"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    agentic: platform
+  name: platform
+  namespace: agentcore-platform
+spec:
+  ports:
+    - name: "platform"
+      port: 8007
+      targetPort: 8007
+  selector:
+    agentic: platform
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    agentic: platform
+  name: platform
+  namespace: agentcore-platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      agentic: platform
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8007"
+        prometheus.io/path: "/metrics"
+      labels:
+        agentic: platform
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: sa-platform
+      volumes:
+        - name: shared
+          emptyDir: {}
+      # `platform` reads PLATFORM_DATABASE_URL as a plain env var (app/db/session.py) —
+      # it has no Key Vault indirection of its own, unlike the other services. This
+      # initContainer fetches the DSN from Key Vault (using the backend image, which
+      # already has azure-identity working) and writes it to a shared file that the
+      # main container reads at startup instead.
+      initContainers:
+        - name: fetch-dsn
+          image: amcacrd2knrl5.azurecr.io/backend:191
+          command:
+            - python
+            - -c
+            - |
+              from azure.identity import DefaultAzureCredential
+              from azure.keyvault.secrets import SecretClient
+              cred = DefaultAzureCredential(
+                  exclude_environment_credential=True,
+                  exclude_interactive_browser_credential=True,
+                  exclude_shared_token_cache_credential=True,
+                  exclude_visual_studio_code_credential=True,
+                  exclude_cli_credential=True,
+                  exclude_powershell_credential=True,
+                  exclude_developer_cli_credential=True,
+              )
+              client = SecretClient("https://amc-kv-d-2knrl5.vault.azure.net/", cred)
+              value = client.get_secret("agenthelix-shared-postgres-url").value
+              with open("/shared/dsn", "w") as f:
+                  f.write(value)
+          volumeMounts:
+            - name: shared
+              mountPath: /shared
+      containers:
+        - envFrom:
+            - configMapRef:
+                name: backend-env
+          image: amcacrd2knrl5.azurecr.io/platform:224
+          name: agentcore-platform
+          imagePullPolicy: Always
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              DSN=$(cat /shared/dsn | sed 's#^postgresql://#postgresql+psycopg://#')
+              export PLATFORM_DATABASE_URL="$DSN"
+              export PLATFORM_ADMIN_DSN="$DSN"
+              # The platform-lineage alembic migration was already run manually
+              # (one-off Job); no need for this replica to try applying it again
+              # on every boot.
+              export PLATFORM_MANAGE_SCHEMA_ON_BOOT=false
+              exec uvicorn app.main:app --host 0.0.0.0 --port 8007
+          volumeMounts:
+            - name: shared
+              mountPath: /shared
+              readOnly: true
+          ports:
+            - containerPort: 8007
+              protocol: TCP
+          resources:
+            requests:
+              memory: "1Gi"
+            limits:
+              memory: "4Gi"
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8007
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8007
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+      restartPolicy: Always

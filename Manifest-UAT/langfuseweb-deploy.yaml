@@ -1,0 +1,56 @@
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sa-langfuse-web
+  namespace: agentcore-platform
+  annotations:
+    azure.workload.identity/client-id: "25500f64-a313-4475-8d02-fa021d741217"
+  labels:
+    azure.workload.identity/use: "true"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    agentic: langfuse-web
+  name: langfuse-web
+  namespace: agentcore-platform
+spec:
+  ports:
+    - name: "langfuse-web"
+      port: 3000
+      targetPort: 3000
+  selector:
+    agentic: langfuse-web
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    agentic: langfuse-web
+  name: langfuse-web
+  namespace: agentcore-platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      agentic: langfuse-web
+  template:
+    metadata:
+      labels:
+        agentic: langfuse-web
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: sa-backend
+      containers:
+        - envFrom:
+            - configMapRef:
+                name: lang-config
+          image: amcacrd2knrl5.azurecr.io/langfuseweb:210
+          name: langfuse-web
+          ports:
+            - containerPort: 3000
+              protocol: TCP
+      restartPolicy: Always

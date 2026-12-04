@@ -1,0 +1,314 @@
+[
+ {
+  "area": "load",
+  "case": "shell responds",
+  "expected": "200",
+  "actual": "200",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "load",
+  "case": "shell serves its own document",
+  "expected": "/PwC Core Platform/i",
+  "actual": "PwC Core Platform",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "render",
+  "case": "shell mounts React (not a blank #root)",
+  "expected": "children + text",
+  "actual": "true",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "console",
+  "case": "shell has no page errors",
+  "expected": "0",
+  "actual": "0",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "network",
+  "case": "shell has no 5xx",
+  "expected": "0",
+  "actual": "0",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "load",
+  "case": "agentfabric responds",
+  "expected": "200",
+  "actual": "200",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "load",
+  "case": "agentfabric serves its own document",
+  "expected": "/Agent Fabric/i",
+  "actual": "Agent Fabric · PwC Core Platform",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "render",
+  "case": "agentfabric mounts React (not a blank #root)",
+  "expected": "children + text",
+  "actual": "false",
+  "status": "FAIL",
+  "severity": "Critical"
+ },
+ {
+  "area": "console",
+  "case": "agentfabric has no page errors",
+  "expected": "0",
+  "actual": "5: Duplicate request: /api/users/whoami",
+  "status": "FAIL",
+  "severity": "High"
+ },
+ {
+  "area": "network",
+  "case": "agentfabric has no 5xx",
+  "expected": "0",
+  "actual": "0",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "load",
+  "case": "contextlayer responds",
+  "expected": "200",
+  "actual": "200",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "load",
+  "case": "contextlayer serves its own document",
+  "expected": "/Context Helix/i",
+  "actual": "Context Helix · PwC Core Platform",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "render",
+  "case": "contextlayer mounts React (not a blank #root)",
+  "expected": "children + text",
+  "actual": "true",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "console",
+  "case": "contextlayer has no page errors",
+  "expected": "0",
+  "actual": "2: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+  "status": "FAIL",
+  "severity": "High"
+ },
+ {
+  "area": "network",
+  "case": "contextlayer has no 5xx",
+  "expected": "0",
+  "actual": "0",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "brand",
+  "case": "PwC tangerine #D04A02 is actually painted",
+  "expected": "present",
+  "actual": "not found",
+  "status": "FAIL",
+  "severity": "High"
+ },
+ {
+  "area": "brand",
+  "case": "the PwC mark renders",
+  "expected": ">=1 img",
+  "actual": "6",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "signin",
+  "case": "the sign-in form renders both fields",
+  "expected": "username + password",
+  "actual": "true",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "signin",
+  "case": "the product chooser is on the sign-in screen",
+  "expected": ">=1 product",
+  "actual": "9",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "signin",
+  "case": "signing in navigates away from the form",
+  "expected": "url changes or console renders",
+  "actual": "/#/console | AgentHelix CONTEXT & AGENT FABRIC Dashboard Organisations User Management Access Control P",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "signin",
+  "case": "a session cookie was set on this origin",
+  "expected": "access_token_ag",
+  "actual": "access_token_ag,refresh_token_ag,ag_session_exp",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "console",
+  "case": "console renders content",
+  "expected": ">40 chars of text",
+  "actual": "1920 chars",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "console",
+  "case": "console clean console/network",
+  "expected": "0 errors, 0 5xx",
+  "actual": "clean",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "console",
+  "case": "users renders content",
+  "expected": ">40 chars of text",
+  "actual": "1050 chars",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "console",
+  "case": "users clean console/network",
+  "expected": "0 errors, 0 5xx",
+  "actual": "clean",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "console",
+  "case": "access-control renders content",
+  "expected": ">40 chars of text",
+  "actual": "6450 chars",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "console",
+  "case": "access-control clean console/network",
+  "expected": "0 errors, 0 5xx",
+  "actual": "clean",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "console",
+  "case": "packages renders content",
+  "expected": ">40 chars of text",
+  "actual": "493 chars",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "console",
+  "case": "packages clean console/network",
+  "expected": "0 errors, 0 5xx",
+  "actual": "clean",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "console",
+  "case": "releases renders content",
+  "expected": ">40 chars of text",
+  "actual": "526 chars",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "console",
+  "case": "releases clean console/network",
+  "expected": "0 errors, 0 5xx",
+  "actual": "clean",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "console",
+  "case": "settings renders content",
+  "expected": ">40 chars of text",
+  "actual": "892 chars",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "console",
+  "case": "settings clean console/network",
+  "expected": "0 errors, 0 5xx",
+  "actual": "clean",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "console",
+  "case": "help renders content",
+  "expected": ">40 chars of text",
+  "actual": "636 chars",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "console",
+  "case": "help clean console/network",
+  "expected": "0 errors, 0 5xx",
+  "actual": "clean",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "handoff",
+  "case": "agentfabric renders after the shell session exists",
+  "expected": "/agent|flow|canvas|dashboard|login/i",
+  "actual": "MiCore RO Toggle Sidebar Dashboard Review & Approval Packages Help & Support Review & Appr",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "handoff",
+  "case": "agentfabric 5xx after sign-in",
+  "expected": "0",
+  "actual": "0",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "handoff",
+  "case": "contextlayer renders after the shell session exists",
+  "expected": "/helix|lake|concept|sign in|dashboard/i",
+  "actual": "PwC India Products & Technology AgentHelix Enterprise AI Suite Trust & Governance AgentHel",
+  "status": "PASS",
+  "severity": ""
+ },
+ {
+  "area": "handoff",
+  "case": "contextlayer 5xx after sign-in",
+  "expected": "0",
+  "actual": "0",
+  "status": "PASS",
+  "severity": ""
+ }
+]

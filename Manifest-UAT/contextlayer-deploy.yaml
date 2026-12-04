@@ -1,0 +1,319 @@
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sa-contextlayer
+  namespace: agentcore-platform
+  annotations:
+    azure.workload.identity/client-id: "25500f64-a313-4475-8d02-fa021d741217"
+  labels:
+    azure.workload.identity/use: "true"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    agentic: contextlayer
+  name: contextlayer
+  namespace: agentcore-platform
+spec:
+  ports:
+    - name: "contextlayer"
+      port: 8100
+      targetPort: 8100
+  selector:
+    agentic: contextlayer
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    agentic: contextlayer
+  name: contextlayer
+  namespace: agentcore-platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      agentic: contextlayer
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8100"
+        prometheus.io/path: "/metrics"
+      labels:
+        agentic: contextlayer
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: sa-contextlayer
+      volumes:
+        - name: shared
+          emptyDir: {}
+      # `contextlayer` reads HELIX_DATABASE_URL / HELIX_MIGRATION_DATABASE_URL as
+      # plain env vars — no Key Vault indirection of its own. This initContainer
+      # fetches the DSN from Key Vault (using the backend image, which already has
+      # azure-identity working) and writes it to a shared file the main container
+      # reads at startup. Both app and migration URLs point at the same pgadmin
+      # connection for now (the helix_app_rw / helix_owner role split described in
+      # config.py isn't provisioned yet — a follow-up, not done here).
+      initContainers:
+        - name: fetch-dsn
+          image: amcacrd2knrl5.azurecr.io/backend:198
+          command:
+            - python
+            - -c
+            - |
+              from azure.identity import DefaultAzureCredential
+              from azure.keyvault.secrets import SecretClient
+              cred = DefaultAzureCredential(
+                  exclude_environment_credential=True,
+                  exclude_interactive_browser_credential=True,
+                  exclude_shared_token_cache_credential=True,
+                  exclude_visual_studio_code_credential=True,
+                  exclude_cli_credential=True,
+                  exclude_powershell_credential=True,
+                  exclude_developer_cli_credential=True,
+              )
+              client = SecretClient("https://amc-kv-d-2knrl5.vault.azure.net/", cred)
+              value = client.get_secret("agenthelix-shared-postgres-url").value
+              with open("/shared/dsn", "w") as f:
+                  f.write(value)
+          volumeMounts:
+            - name: shared
+              mountPath: /shared
+      containers:
+        - envFrom:
+            - configMapRef:
+                name: backend-env
+          image: amcacrd2knrl5.azurecr.io/contextlayer:225
+          name: agentcore-contextlayer
+          imagePullPolicy: Always
+          # `command:` (not `args:`) is deliberate here, same as in the worker
+          # Deployment and migrate Job below -- it overrides the image's
+          # ENTRYPOINT, which is the ONLY way to inject the DSN-from-file
+          # export before handing off to docker-entrypoint.sh. Every other
+          # role dispatch (api/worker/migrate) happens inside that script now,
+          # not by bypassing it -- see Dockerfile_Contextlayer.
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              DSN=$(cat /shared/dsn | sed 's#^postgresql://#postgresql+psycopg://#')
+              export HELIX_DATABASE_URL="$DSN"
+              export HELIX_MIGRATION_DATABASE_URL="$DSN"
+              exec /app/docker-entrypoint.sh api
+          volumeMounts:
+            - name: shared
+              mountPath: /shared
+              readOnly: true
+          ports:
+            - containerPort: 8100
+              protocol: TCP
+          resources:
+            requests:
+              memory: "1Gi"
+            limits:
+              memory: "4Gi"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8100
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8100
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+      restartPolicy: Always
+
+---
+# THE WORKER. Semantic Model / graph builds / Pulse all run here, not in the
+# API pod -- pressing "Build Model" in the UI writes a row to a queue table
+# and returns immediately; this Deployment is the ONLY thing that ever claims
+# that row and does the work. Without it, every build spins forever with no
+# error anywhere, because nothing is wrong from the API's point of view.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    agentic: contextlayer-worker
+  name: helix-workers
+  namespace: agentcore-platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      agentic: contextlayer-worker
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        agentic: contextlayer-worker
+        azure.workload.identity/use: "true"
+      # no prometheus.io/scrape annotation here on purpose -- the worker has
+      # no HTTP socket at all (see below), so nothing to scrape.
+    spec:
+      serviceAccountName: sa-contextlayer
+      terminationGracePeriodSeconds: 60
+      volumes:
+        - name: shared
+          emptyDir: {}
+      initContainers:
+        - name: fetch-dsn
+          image: amcacrd2knrl5.azurecr.io/backend:198
+          command:
+            - python
+            - -c
+            - |
+              from azure.identity import DefaultAzureCredential
+              from azure.keyvault.secrets import SecretClient
+              cred = DefaultAzureCredential(
+                  exclude_environment_credential=True,
+                  exclude_interactive_browser_credential=True,
+                  exclude_shared_token_cache_credential=True,
+                  exclude_visual_studio_code_credential=True,
+                  exclude_cli_credential=True,
+                  exclude_powershell_credential=True,
+                  exclude_developer_cli_credential=True,
+              )
+              client = SecretClient("https://amc-kv-d-2knrl5.vault.azure.net/", cred)
+              value = client.get_secret("agenthelix-shared-postgres-url").value
+              with open("/shared/dsn", "w") as f:
+                  f.write(value)
+          volumeMounts:
+            - name: shared
+              mountPath: /shared
+      containers:
+        - envFrom:
+            - configMapRef:
+                name: backend-env
+          # SAME image, SAME tag as the API above -- see Dockerfile_Contextlayer's
+          # "ONE IMAGE, TWO ENTRYPOINTS" note. Trailing comments on the image
+          # line itself break the pipeline's tag-bump sed (it anchors on
+          # digits at end-of-line), which is exactly how this drifted to :216
+          # while the API and migrate lines were already at :219 -- keep any
+          # note on its own line above, never after the tag.
+          image: amcacrd2knrl5.azurecr.io/contextlayer:225
+          name: agentcore-contextlayer-worker
+          imagePullPolicy: Always
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              DSN=$(cat /shared/dsn | sed 's#^postgresql://#postgresql+psycopg://#')
+              export HELIX_DATABASE_URL="$DSN"
+              export HELIX_MIGRATION_DATABASE_URL="$DSN"
+              exec /app/docker-entrypoint.sh worker
+          volumeMounts:
+            - name: shared
+              mountPath: /shared
+              readOnly: true
+          # no ports: — app.jobs.worker is not a web server, nothing to expose
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "2Gi"
+            limits:
+              memory: "4Gi"
+          # No HTTP probe is possible (no socket). Startup is already guarded
+          # by wait_for_db + assert_schema_at_head inside the entrypoint; a
+          # crashed/wedged worker just exits and the Deployment restarts it.
+          # If a liveness signal turns out to be needed later, watch
+          # helix_jobs for a lease that keeps being re-claimed rather than
+          # adding an exec probe here speculatively.
+      restartPolicy: Always
+---
+# THE MIGRATION. Runs ONCE per build, before the API/worker roll to the new
+# image -- never as an initContainer on either of them (racing DDL from
+# multiple replicas). ArgoCD sync-wave -1 makes it apply and finish before
+# the Deployments above (wave 0, the implicit default) are touched.
+#
+# The name carries the build tag so each build gets a fresh Job object:
+# Kubernetes Jobs are immutable once created, so re-using one name across
+# builds would make ArgoCD fail to sync instead of re-running the migration.
+# The pipeline's existing image-tag sed is extended to bump this suffix in
+# lockstep with the image tag -- see azure-pipelines.yml's update_manifest().
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: helix-migrate-225
+  namespace: agentcore-platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        agentic: contextlayer-migrate
+        azure.workload.identity/use: "true"
+    spec:
+      serviceAccountName: sa-contextlayer
+      restartPolicy: Never
+      volumes:
+        - name: shared
+          emptyDir: {}
+      initContainers:
+        - name: fetch-dsn
+          image: amcacrd2knrl5.azurecr.io/backend:198
+          command:
+            - python
+            - -c
+            - |
+              from azure.identity import DefaultAzureCredential
+              from azure.keyvault.secrets import SecretClient
+              cred = DefaultAzureCredential(
+                  exclude_environment_credential=True,
+                  exclude_interactive_browser_credential=True,
+                  exclude_shared_token_cache_credential=True,
+                  exclude_visual_studio_code_credential=True,
+                  exclude_cli_credential=True,
+                  exclude_powershell_credential=True,
+                  exclude_developer_cli_credential=True,
+              )
+              client = SecretClient("https://amc-kv-d-2knrl5.vault.azure.net/", cred)
+              value = client.get_secret("agenthelix-shared-postgres-url").value
+              with open("/shared/dsn", "w") as f:
+                  f.write(value)
+          volumeMounts:
+            - name: shared
+              mountPath: /shared
+      containers:
+        - envFrom:
+            - configMapRef:
+                name: backend-env
+          image: amcacrd2knrl5.azurecr.io/contextlayer:225
+          name: agentcore-contextlayer-migrate
+          imagePullPolicy: Always
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              DSN=$(cat /shared/dsn | sed 's#^postgresql://#postgresql+psycopg://#')
+              export HELIX_DATABASE_URL="$DSN"
+              export HELIX_MIGRATION_DATABASE_URL="$DSN"
+              exec /app/docker-entrypoint.sh migrate
+          volumeMounts:
+            - name: shared
+              mountPath: /shared
+              readOnly: true
+          resources:
+            requests:
+              memory: "512Mi"
+            limits:
+              memory: "1Gi"

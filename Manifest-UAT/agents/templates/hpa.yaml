@@ -1,0 +1,26 @@
+{{- $vals := .Values -}}
+{{- if $vals.hpa.enabled }}
+{{- $agents := .Files.Get "agents.yaml" | fromYaml -}}
+{{- range $agents.agents }}
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: "agent-{{ .agent_id }}-{{ .environment }}-{{ .version_number }}-hpa"
+  namespace: {{ include "agents.namespace" (dict "Values" $vals "environment" .environment) }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: "agent-{{ .agent_id }}-{{ .environment }}-{{ .version_number }}"
+  minReplicas: {{ $vals.hpa.minReplicas }}
+  maxReplicas: {{ $vals.hpa.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: {{ $vals.hpa.targetMemUtilizationPercentage }}
+---
+{{- end }}
+{{- end }}

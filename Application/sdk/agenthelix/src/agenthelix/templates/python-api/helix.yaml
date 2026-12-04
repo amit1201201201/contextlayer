@@ -1,0 +1,14 @@
+# helix.yaml - what Agent Helix runs for this app. Run `helix schema` for every setting.
+name: __APP__
+auth: platform-sso            # sign-in in front of the app; use 'none' for a public API
+
+services:
+  api:
+    path: api
+    route: /                  # https://<app-url>/ -> this service
+    port: 8000
+    health: /health
+    env:
+      LOG_LEVEL: info
+
+# secrets: [my-api-key]       # then use "${secret:my-api-key}" in env and `helix secrets set my-api-key`

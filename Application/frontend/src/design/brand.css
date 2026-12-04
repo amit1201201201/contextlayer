@@ -1,0 +1,161 @@
+/* The PwC brand palette, exactly as pwc.com publishes it.
+ *
+ * WHERE THESE COME FROM. Lifted verbatim from the `--bu-*` custom properties in
+ * pwc.com's own `style-colors-rebrand` stylesheet (the 2026 rebrand set). These
+ * are not an interpretation of the brand — they are the brand, at the values
+ * the marketing site ships. Anything in the product that needs a literal PwC
+ * colour should reach for one of these rather than inventing a near-miss.
+ *
+ * WHICH OF THEM MAY CARRY TEXT. Measured, not guessed — `scratchpad/contrast.mjs`
+ * computes WCAG 2.1 ratios for every value below:
+ *
+ *     token           on #FFF   on grey50   verdict
+ *     bu-grey50        1.07       1.00      surface only
+ *     bu-grey200       1.29       1.20      hairline only
+ *     bu-grey300       1.54       1.43      hairline only
+ *     bu-grey700       4.08       3.79      LARGE TEXT ONLY (fails AA at 4.5)
+ *     bu-grey800       8.11       7.55      any text
+ *     bu-grey900      12.84      11.95      any text
+ *     bu-orange        3.30       3.07      DECORATIVE / large display only
+ *     bu-orange700     5.64       5.25      any text
+ *
+ * TWO CONSEQUENCES WORTH KNOWING:
+ *
+ * 1. `--bu-grey700` (#787E8A) is the brand's secondary-text grey and it does
+ *    NOT clear AA for body copy. The product's own `--c-muted-foreground`
+ *    (#697079, 5.01:1) does. So the brand grey is exposed here for borders,
+ *    icons and large type, and the accessible one keeps carrying paragraphs.
+ *    A brand guideline and an accessibility guideline disagreeing is normal;
+ *    resolving it silently in favour of the prettier one is not.
+ *
+ * 2. `--bu-orange700` (#C52B09) clears AA at 5.64:1 — comfortably better than
+ *    the #D04A02 the product uses today, which sits exactly on the 4.50 line
+ *    and actually FAILS (4.19:1) once it lands on a tinted surface such as
+ *    grey50 or peach. Tinted surfaces are everywhere in this UI, so
+ *    `--brand-ink` below is the value text and controls should use on them.
+ *
+ * #FD5108 still never carries text. It is the mark, the parallelogram and the
+ * big display flourish — which is exactly how the reference site uses it too.
+ */
+
+:root {
+  /* ---- PwC brand, verbatim -------------------------------------------- */
+  --bu-orange: #fd5108;
+  --bu-orange50: #fff5ed;
+  --bu-orange100: #ffe8d4;
+  --bu-orange700: #c52b09;
+
+  --bu-grey50: #f5f7f8;
+  --bu-grey200: #dfe3e6;
+  --bu-grey300: #cbd1d6;
+  --bu-grey700: #787e8a;
+  --bu-grey800: #4c5056;
+  --bu-grey900: #303236;
+
+  --bu-black: #000;
+  --bu-white: #fff;
+
+  --bu-form-error: #dc2626;
+  --bu-form-success: #059669;
+
+  /* ---- Semantic aliases, chosen on the contrast evidence above --------- */
+
+  /* The mark orange. Shapes, logos, display type ≥24px. NEVER body text. */
+  --brand-mark: var(--bu-orange);
+
+  /* The orange that may carry text and controls, on white AND on tint. */
+  --brand-ink: var(--bu-orange700);
+
+  /* Surfaces, lightest to heaviest. */
+  --surface-page: var(--bu-white);
+  --surface-sunken: var(--bu-grey50);
+  --surface-tint: var(--bu-orange50);
+  --surface-tint-strong: var(--bu-orange100);
+
+  /* Hairlines. PwC print separates with a rule, not a shadow. */
+  --rule-soft: var(--bu-grey200);
+  --rule-strong: var(--bu-grey300);
+
+  /* Text. */
+  --text-strong: var(--bu-grey900);
+  --text-body: var(--bu-grey800);
+  --text-quiet: #697079; /* NOT bu-grey700 — see note 1 above. */
+}
+
+/* Canonical PwC + product lockup shared by all three product surfaces. */
+.product-lockup {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  flex: none;
+  color: var(--ink, var(--text-strong));
+  white-space: nowrap;
+}
+
+.product-lockup__pwc {
+  display: block;
+  width: auto;
+  flex: none;
+  object-fit: contain;
+}
+
+.product-lockup__product {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  border-left: 1px solid var(--rule-strong);
+}
+
+.product-lockup__name {
+  display: inline-flex;
+  overflow: hidden;
+  color: inherit;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.018em;
+  padding-bottom: 0.08em;
+  text-shadow: none;
+  text-overflow: ellipsis;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Matches the swoosh icon and the hero heading's accent colour exactly
+   (`--brand-mark`, the vivid `#FF5100`) rather than the AA-safe `--brand-ink`
+   text used to fall back to -- the split made the icon and the word beside
+   it read as two different oranges in the same lockup. Chosen deliberately
+   over contrast at the smallest (compact) size; the accent word is a brand
+   name, not body copy. */
+.product-lockup__name-accent {
+  color: var(--brand-mark);
+}
+
+/* The canonical lockup on photography and other dark brand surfaces. */
+.product-lockup--inverse {
+  color: #fff;
+}
+/* `ProductBrand` swaps in `pwcWordmarkWhite` for this tone -- the same mark
+   with the "pwc" letters recoloured white and the orange dash untouched --
+   so no box, blur or filter is needed here to keep it legible on a photo. */
+.product-lockup--inverse .product-lockup__product {
+  border-left-color: rgb(255 255 255 / 0.32);
+}
+
+.product-lockup--compact { gap: 12px; }
+.product-lockup--compact .product-lockup__pwc { height: 26px; }
+.product-lockup--compact .product-lockup__product { padding-left: 12px; }
+.product-lockup--compact .product-lockup__name { font-size: 17px; }
+
+.product-lockup--standard { gap: 16px; }
+.product-lockup--standard .product-lockup__pwc { height: 32px; }
+.product-lockup--standard .product-lockup__product { padding-left: 16px; }
+.product-lockup--standard .product-lockup__name { font-size: 25px; }
+.product-lockup--collapsed { gap: 0; }
+
+/* One opaque chrome surface across both authenticated products. This is the
+   exact neutral band used by Agent Fabric and Context Helix's topbar. */
+.product-app-header {
+  border-bottom: 1px solid var(--g-200) !important;
+  background: var(--g-50) !important;
+  backdrop-filter: none !important;
+}

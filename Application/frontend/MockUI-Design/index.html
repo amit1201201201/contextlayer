@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Lakes — Context Helix | AgentHelix</title>
+<meta name="color-scheme" content="light" />
+<meta name="description" content="Context Helix — Lakes. PwC India internal platform." />
+<link rel="stylesheet" href="./styles.css" />
+</head>
+<body data-rail="full" data-view="table">
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- ===================================================== icon sprite ==== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <g id="s" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></g>
+  </defs>
+  <symbol id="i-gauge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14 15.5 9"/><path d="M20.4 17a9 9 0 1 0-16.8 0"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12h-5l-1.5 3h-5L8 12H3"/><path d="M4.7 5.6 3 12v6a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-6l-1.7-6.4A2 2 0 0 0 17.4 4H6.6a2 2 0 0 0-1.9 1.6Z"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></symbol>
+  <symbol id="i-rocket" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13c-1.5 1.5-2 5-2 5s3.5-.5 5-2"/><path d="M13.5 4.5C16 2 20 2.5 21 3.5s1.5 5-1 7.5l-5 5-5-5 5-5Z" /><circle cx="15" cy="9" r="1.4"/><path d="m10 14-3 3"/></symbol>
+  <symbol id="i-scroll" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a2 2 0 0 1 2 2v12a2 2 0 0 0 2 2H8a2 2 0 0 1-2-2V6a2 2 0 0 0-2-2Z"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
+  <symbol id="i-boxes" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 20v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V20"/><circle cx="9" cy="7" r="3.2"/><path d="M22 20v-1.5a4 4 0 0 0-3-3.87"/><path d="M16 3.6a4 4 0 0 1 0 7.75"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8Z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-chev-r" viewBox="0 0 47.55 74"><path fill="currentColor" d="M11.52,70.02l34-34-34-34A6.75,6.75,0,0,0,1.97,11.5L26.44,36,1.97,60.5a6.75,6.75,0,1,0,9.55,9.54"/></symbol>
+  <symbol id="i-chev-d" viewBox="0 0 74 47.55"><path fill="currentColor" d="M3.98,11.52l34,34,34-34A6.75,6.75,0,0,0,62.5,1.97L38,26.44,13.5,1.97A6.75,6.75,0,1,0,3.96,11.52"/></symbol>
+  <symbol id="i-chev-l" viewBox="0 0 47.55 74"><path fill="currentColor" d="M36.03,70.02l-34-34,34-34A6.75,6.75,0,0,1,45.58,11.5L21.11,36,45.58,60.5a6.75,6.75,0,1,1-9.55,9.54"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/></symbol>
+  <symbol id="i-rows" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 6-2 7-2 7h16s-2-1-2-7Z"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5 13.7 9l5.3 1.8L13.7 12.6 12 18l-1.7-5.4L5 10.8 10.3 9 12 3.5Z"/><path d="M18.5 4v3M20 5.5h-3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h4"/><path d="M15 16l4-4-4-4M19 12H9"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16"/><path d="M9 4v16"/></symbol>
+  <symbol id="i-arrow-d" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
+  <symbol id="i-lake" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="m12 3.5 8.5 4.75L12 13 3.5 8.25 12 3.5Z"/><path d="m3.5 12.4 8.5 4.75 8.5-4.75"/></symbol>
+  <symbol id="i-arrow-r" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15"/><path d="m13 5.5 6.5 6.5L13 18.5"/></symbol>
+  <symbol id="i-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h6a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-6"/><path d="m9 8 4 4-4 4M13 12H3"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v5"/><path d="M12 17.5h.01"/><path d="M10.3 4.3 2.5 18a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0Z"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-.5 4"/><path d="M20 4v7h-7"/></symbol>
+  <symbol id="i-cog" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .33 1.76l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.6 1.6 0 0 0-1.76-.33 1.6 1.6 0 0 0-1 1.46V21a2 2 0 1 1-4 0v-.1A1.6 1.6 0 0 0 9.1 19.4a1.6 1.6 0 0 0-1.76.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.6 1.6 0 0 0 .33-1.76 1.6 1.6 0 0 0-1.46-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.46-1.06 1.6 1.6 0 0 0-.33-1.76l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.6 1.6 0 0 0 1.76.33H9a1.6 1.6 0 0 0 1-1.46V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.46 1.6 1.6 0 0 0 1.76-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.6 1.6 0 0 0-.33 1.76V9a1.6 1.6 0 0 0 1.46 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.46 1Z"/></symbol>
+</svg>
+
+<div class="app">
+
+  <!-- ================================================== navigation rail == -->
+  <aside class="rail" id="rail" aria-label="Sections">
+    <div class="rail-head">
+      <a href="#" aria-label="AgentHelix home" style="display:flex;align-items:center">
+        <svg class="logo" viewBox="0 0 70 53" aria-hidden="true">
+          <path fill="#000" d="M51.7,30.3c-2.5.4-3.7,2.2-3.7,5.4s1.7,5.4,4.2,5.4,2.3-.4,4.6-1.5v2.6c-2.7,1.3-4.3,1.6-6.6,1.6s-4.1-.6-5.4-2c-1.4-1.4-2.1-3.3-2.1-5.3,0-4.6,3.4-7.7,8.4-7.7s5.6,1.5,5.6,3.7-1.1,2.4-2.6,2.4-1.5-.2-2.3-.7v-3.9h0ZM39.6,36.4c2.2-2.8,3-3.9,3-5.3s-1.1-2.5-2.5-2.5-1.7.4-2.1.9v5.7l-3.6,4.8v-11h-3.4l-5.7,9.5v-9.5h-2l-5.2,1.3v1.3l2.8.3v11.6h3.7l5.5-9v9h4l5.6-7.1h-.1ZM7.2,32c.8,0,1.3-.2,1.7-.2,2.4,0,3.7,1.6,3.7,4.6s-1.6,5.4-4.5,5.4-.4,0-.8,0v-9.7h0ZM7.2,43.4c.9,0,1.9,0,2.4,0,4.9,0,8-3.1,8-7.8s-2.3-6.9-5.5-6.9-2.3.3-4.9,1.9v-1.9h-1.5l-5.7,1.7v1.4h2.4v16.2l-2.1.5v1.3h9.3v-1.3l-2.4-.5v-4.7h0Z"/>
+          <path fill="#FD5108" d="M49.1,24.8h-15.5l2.6-4.4h15.5l-2.6,4.4ZM69.9,16h-15.5l-2.6,4.4h15.5l2.6-4.4Z"/>
+        </svg>
+      </a>
+      <span class="wordmark">
+        <b>Context Helix</b>
+        <span>AgentHelix</span>
+      </span>
+    </div>
+
+    <nav class="rail-scroll" aria-label="Primary">
+      <div class="rail-group"><span>Overview</span></div>
+      <a class="nav" href="#" title="Dashboard"><svg width="17" height="17"><use href="#i-gauge"/></svg><span class="label">Dashboard</span></a>
+      <a class="nav" href="#" title="My work"><svg width="17" height="17"><use href="#i-inbox"/></svg><span class="label">My work</span><span class="count">12</span></a>
+
+      <div class="rail-group"><span>Build &amp; run</span></div>
+      <a class="nav is-active" href="#" aria-current="page" title="Lakes"><svg width="17" height="17"><use href="#i-layers"/></svg><span class="label">Lakes</span></a>
+      <a class="nav" href="#" title="Operations"><svg width="17" height="17"><use href="#i-rocket"/></svg><span class="label">Operations</span></a>
+
+      <div class="rail-group"><span>Evidence</span></div>
+      <a class="nav" href="#" title="Observability &amp; governance"><svg width="17" height="17"><use href="#i-scroll"/></svg><span class="label truncate">Observability</span></a>
+
+      <div class="rail-group"><span>Configure</span></div>
+      <a class="nav" href="#" title="Catalogue"><svg width="17" height="17"><use href="#i-boxes"/></svg><span class="label">Catalogue</span></a>
+      <a class="nav" href="#" title="Administration"><svg width="17" height="17"><use href="#i-users"/></svg><span class="label">Administration</span></a>
+    </nav>
+
+    <div class="rail-foot">
+      <a class="nav" href="#" title="Copilot"><svg width="17" height="17"><use href="#i-chat"/></svg><span class="label">Copilot</span></a>
+      <button class="nav rail-toggle" id="railToggle" type="button" aria-expanded="true" title="Collapse navigation">
+        <svg width="17" height="17"><use href="#i-panel"/></svg><span class="label">Collapse</span>
+      </button>
+      <p class="rail-legal">© 2026 PwC. All rights reserved.<br />PwC refers to the PwC network and/or one or more of its member firms.</p>
+    </div>
+  </aside>
+  <div class="rail-scrim" id="railScrim" aria-hidden="true"></div>
+
+  <!-- ========================================================= main ===== -->
+  <div class="main">
+
+    <header class="topbar">
+      <button class="btn btn-ghost btn-icon burger" id="burger" type="button" style="display:none" aria-label="Open navigation">
+        <svg width="18" height="18"><use href="#i-menu"/></svg>
+      </button>
+
+      <svg class="topbar-mark" viewBox="0 0 70 53" width="34" height="26" style="display:none" aria-label="PwC" role="img">
+        <path fill="#000" d="M51.7,30.3c-2.5.4-3.7,2.2-3.7,5.4s1.7,5.4,4.2,5.4,2.3-.4,4.6-1.5v2.6c-2.7,1.3-4.3,1.6-6.6,1.6s-4.1-.6-5.4-2c-1.4-1.4-2.1-3.3-2.1-5.3,0-4.6,3.4-7.7,8.4-7.7s5.6,1.5,5.6,3.7-1.1,2.4-2.6,2.4-1.5-.2-2.3-.7v-3.9h0ZM39.6,36.4c2.2-2.8,3-3.9,3-5.3s-1.1-2.5-2.5-2.5-1.7.4-2.1.9v5.7l-3.6,4.8v-11h-3.4l-5.7,9.5v-9.5h-2l-5.2,1.3v1.3l2.8.3v11.6h3.7l5.5-9v9h4l5.6-7.1h-.1ZM7.2,32c.8,0,1.3-.2,1.7-.2,2.4,0,3.7,1.6,3.7,4.6s-1.6,5.4-4.5,5.4-.4,0-.8,0v-9.7h0ZM7.2,43.4c.9,0,1.9,0,2.4,0,4.9,0,8-3.1,8-7.8s-2.3-6.9-5.5-6.9-2.3.3-4.9,1.9v-1.9h-1.5l-5.7,1.7v1.4h2.4v16.2l-2.1.5v1.3h9.3v-1.3l-2.4-.5v-4.7h0Z"/>
+        <path fill="#FD5108" d="M49.1,24.8h-15.5l2.6-4.4h15.5l-2.6,4.4ZM69.9,16h-15.5l-2.6,4.4h15.5l2.6-4.4Z"/>
+      </svg>
+
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="#" class="hide-sm">PwC India</a>
+        <svg class="sep hide-sm" width="12" height="12"><use href="#i-chev-r"/></svg>
+        <a href="#">Context Helix</a>
+        <svg class="sep" width="12" height="12"><use href="#i-chev-r"/></svg>
+        <span class="now">Lakes</span>
+      </nav>
+
+      <div class="tb-right">
+        <button class="search-trigger" type="button" aria-label="Search the platform">
+          <svg width="15" height="15"><use href="#i-search"/></svg>
+          <span class="label">Search</span>
+          <span class="kbd">Ctrl K</span>
+        </button>
+        <button class="btn btn-secondary btn-autopilot" type="button" aria-label="Autopilot">
+          <svg width="15" height="15"><use href="#i-spark"/></svg> <span class="label">Autopilot</span>
+        </button>
+        <button class="btn btn-ghost btn-icon" type="button" aria-label="Notifications, 3 unread" style="position:relative">
+          <svg width="17" height="17"><use href="#i-bell"/></svg>
+          <span style="position:absolute;top:.4375rem;right:.4375rem;width:.375rem;height:.375rem;background:var(--o)"></span>
+        </button>
+        <span class="tb-sep" aria-hidden="true"></span>
+        <div style="position:relative">
+          <button class="profile" id="profileBtn" type="button" aria-haspopup="true" aria-expanded="false">
+            <span class="avatar">PD</span>
+            <span class="who">
+              <b>Pranjal Dureja</b>
+              <span>Super admin</span>
+            </span>
+            <svg width="13" height="13" style="color:var(--ink-quiet)"><use href="#i-chev-d"/></svg>
+          </button>
+          <div class="menu" id="profileMenu" hidden role="menu">
+            <div class="menu-head">
+              <span class="avatar">PD</span>
+              <div style="min-width:0">
+                <div style="font-size:.8125rem;font-weight:700;color:var(--ink)">Pranjal Dureja</div>
+                <div style="font-size:.6875rem;color:var(--ink-quiet)" class="truncate">pranjal.dureja@pwc.com</div>
+              </div>
+            </div>
+            <dl class="menu-grid">
+              <dt>Organisation</dt><dd>PwC India</dd>
+              <dt>Role</dt><dd>Super admin</dd>
+              <dt>Scope</dt><dd class="mono">org.pwc</dd>
+              <dt>Release</dt><dd>2026.8.1</dd>
+            </dl>
+            <button class="menu-item" role="menuitem" type="button"><svg width="15" height="15" style="color:var(--ink-quiet)"><use href="#i-cog"/></svg> Preferences</button>
+            <button class="menu-item" role="menuitem" type="button"><svg width="15" height="15" style="color:var(--ink-quiet)"><use href="#i-out"/></svg> Sign out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="scroll" id="main" tabindex="-1">
+      <div class="zone-wash">
+      <div class="wrap">
+
+        <!-- ------------------------------------------------ page head --- -->
+        <div class="page-head">
+          <div style="min-width:0">
+            <h1 class="page-title">Lakes</h1>
+            <p class="page-sub">
+              Curated sources and concepts for one business domain. Context products are
+              versioned and released from inside a lake. <a href="#">How lakes work</a>
+            </p>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-secondary" type="button">
+              <svg width="15" height="15"><use href="#i-arrow-d"/></svg> Export
+            </button>
+            <button class="btn btn-primary" id="newLakeBtn" type="button">
+              <svg width="15" height="15"><use href="#i-plus"/></svg> New lake
+            </button>
+          </div>
+        </div>
+
+        <!-- ------------------------------------------------- figures ---- -->
+        <div class="figures" role="group" aria-label="Portfolio summary">
+          <div class="figure">
+            <span class="k">Lakes</span>
+            <span class="v fig" data-count="lakes">—</span>
+            <span class="c" data-cap="lakes"></span>
+          </div>
+          <button class="figure" type="button" data-filter="concepts">
+            <span class="k">Concepts</span>
+            <span class="v fig" data-count="concepts">—</span>
+            <span class="c" data-cap="concepts"></span>
+          </button>
+          <button class="figure" type="button" data-filter="edges">
+            <span class="k">Typed edges</span>
+            <span class="v fig" data-count="edges">—</span>
+            <span class="c" data-cap="edges"></span>
+          </button>
+          <button class="figure" type="button" data-filter="products">
+            <span class="k">Context products</span>
+            <span class="v fig" data-count="products">—</span>
+            <span class="c" data-cap="products"></span>
+          </button>
+          <button class="figure is-alert" type="button" data-filter="open" id="openFilter">
+            <span class="k">Open items</span>
+            <span class="v fig" data-count="open">—</span>
+            <span class="c" data-cap="open"></span>
+          </button>
+        </div>
+
+
+        <!-- ---------------------------------------------------- ramp ---- -->
+        <!-- "Domains 2035", applied to concept share. Shaded by rank, grey
+             for lakes that hold nothing yet, click to filter. -->
+        <div class="ramp-wrap">
+          <div class="ramp-top">
+            <p class="lede">Concept distribution — the top three lakes hold <b id="rampTop3">—</b> of all curated meaning.</p>
+            <p class="lede" id="rampEmpty">—</p>
+          </div>
+          <div class="ramp" id="ramp" role="group" aria-label="Concept distribution by lake"></div>
+          <p class="ramp-legend" id="rampLegend"><span class="sw" style="background:var(--g-200)"></span> Hover a band to name it. Click to filter the list.</p>
+        </div>
+
+      </div>
+      </div>
+
+      <div class="wrap">
+
+        <!-- -------------------------------------------- action band ---- -->
+        <button class="actionband" id="actionBand" type="button" hidden>
+          <span class="sq"><svg width="20" height="20"><use href="#i-enter"/></svg></span>
+          <span class="txt">
+            <span class="lbl">Waiting on a person</span>
+            <span class="hd" id="actionHd">—</span>
+          </span>
+          <svg class="go" width="26" height="26"><use href="#i-arrow-r"/></svg>
+        </button>
+
+        <!-- ------------------------------------------------ features ---- -->
+        <div class="sect">
+          <span class="bar" aria-hidden="true"></span>
+          <h2>Recently active</h2>
+          <span class="rest" id="featRest"></span>
+        </div>
+        <div class="features rise" id="features"></div>
+
+        <div class="sect">
+          <span class="bar" aria-hidden="true"></span>
+          <h2>All lakes</h2>
+          <span class="rest" id="listRest" role="status" aria-live="polite"></span>
+        </div>
+
+        <!-- ------------------------------------------------- toolbar ---- -->
+        <div class="toolbar">
+          <div class="search">
+            <svg width="15" height="15"><use href="#i-search"/></svg>
+            <input class="field" id="q" type="search" placeholder="Filter by name, key or scope path" aria-label="Filter lakes" />
+            <button class="clear" id="qClear" type="button" hidden aria-label="Clear filter"><svg width="14" height="14"><use href="#i-x"/></svg></button>
+          </div>
+
+          <div class="tool-group">
+            <label for="fStatus">Status</label>
+            <select class="field" id="fStatus" style="width:auto">
+              <option value="all">All</option>
+              <option value="active">Active</option>
+              <option value="paused">Paused</option>
+              <option value="archived">Archived</option>
+            </select>
+          </div>
+
+          <div class="tool-group">
+            <label for="fOwner">Owner</label>
+            <select class="field" id="fOwner" style="width:auto">
+              <option value="all">Anyone</option>
+              <option value="me">Me</option>
+              <option value="team">My team</option>
+            </select>
+          </div>
+
+          <div class="tool-group">
+            <label for="fSort">Sort</label>
+            <select class="field" id="fSort" style="width:auto">
+              <option value="activity">Recently updated</option>
+              <option value="concepts">Concepts</option>
+              <option value="products">Products</option>
+              <option value="open">Open items</option>
+              <option value="name">Name (A–Z)</option>
+              <option value="status">Status</option>
+              <option value="owner">Owner</option>
+            </select>
+          </div>
+
+          <span class="spacer"></span>
+          <div class="seg" role="group" aria-label="View">
+            <button type="button" id="viewTable" aria-pressed="true" aria-label="Table view" title="Table"><svg width="15" height="15"><use href="#i-rows"/></svg></button>
+            <button type="button" id="viewGrid" aria-pressed="false" aria-label="Card view" title="Cards"><svg width="15" height="15"><use href="#i-grid"/></svg></button>
+          </div>
+        </div>
+
+        <div class="chips" id="chips" hidden>
+          <span class="lbl">Filtered by</span>
+        </div>
+
+        <div class="bulkbar" id="bulkbar" hidden>
+          <span><b id="bulkCount">0</b> selected <span class="off" id="bulkHidden"></span></span>
+          <button class="btn btn-sm btn-secondary" type="button">Change owner</button>
+          <button class="btn btn-sm btn-secondary" type="button">Archive</button>
+          <button class="btn btn-sm btn-secondary" type="button">Export</button>
+          <span class="spacer"></span>
+          <button class="btn btn-sm btn-ghost" type="button" id="bulkClear">Clear selection</button>
+        </div>
+
+        <!-- -------------------------------------------------- results --- -->
+        <section id="tableView" class="table-shell">
+          <div class="table-scroll">
+            <table id="lakeTable">
+              <thead>
+                <tr>
+                  <th class="pick c-pick" scope="col"><label class="pick-hit"><input class="check" id="pickAll" type="checkbox" aria-label="Select all lakes" /></label></th>
+                  <th scope="col" class="c-lake" data-key="name"><button type="button">Lake <svg class="arrow" width="11" height="11"><use href="#i-chev-d"/></svg></button></th>
+                  <th scope="col" class="c-status" data-key="status"><button type="button">Status <svg class="arrow" width="11" height="11"><use href="#i-chev-d"/></svg></button></th>
+                  <th scope="col" class="num c-num c-concepts" data-key="concepts"><button type="button">Concepts <svg class="arrow" width="11" height="11"><use href="#i-chev-d"/></svg></button></th>
+                  <th scope="col" class="num c-num c-edges" data-key="edges"><button type="button">Edges <svg class="arrow" width="11" height="11"><use href="#i-chev-d"/></svg></button></th>
+                  <th scope="col" class="num c-num c-products" data-key="products"><button type="button">Products <svg class="arrow" width="11" height="11"><use href="#i-chev-d"/></svg></button></th>
+                  <th scope="col" class="num c-num c-open" data-key="open"><button type="button">Open <svg class="arrow" width="11" height="11"><use href="#i-chev-d"/></svg></button></th>
+                  <th scope="col" class="c-owner" data-key="owner">Owner</th>
+                  <th scope="col" class="c-updated" data-key="updated"><button type="button">Updated <svg class="arrow" width="11" height="11"><use href="#i-chev-d"/></svg></button></th>
+                  <th scope="col" class="c-go" aria-label="Open"></th>
+                </tr>
+              </thead>
+              <tbody id="tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="gridView" class="grid rise" hidden></section>
+
+        <section id="loadingView" class="table-shell" hidden aria-busy="true" aria-label="Loading lakes">
+          <div class="skel-head"></div>
+          <div class="skel-row"><span class="skel" style="width:.9375rem;height:.9375rem"></span><span class="skel-lake"><span class="skel-mark"></span><span style="flex:1"><span class="skel" style="width:42%"></span><span class="skel" style="width:62%;height:.5625rem;margin-top:.375rem;background:var(--g-50)"></span></span></span><span class="skel" style="width:3.5rem"></span><span class="skel" style="width:2.25rem;margin-left:auto"></span><span class="skel" style="width:2.25rem;margin-left:auto"></span><span class="skel" style="width:1.5rem;margin-left:auto"></span><span class="skel" style="width:1.5rem;margin-left:auto"></span><span class="skel" style="width:5.5rem"></span><span class="skel" style="width:3.5rem"></span></div>
+          <div class="skel-row"><span class="skel" style="width:.9375rem;height:.9375rem"></span><span class="skel-lake"><span class="skel-mark"></span><span style="flex:1"><span class="skel" style="width:34%"></span><span class="skel" style="width:52%;height:.5625rem;margin-top:.375rem;background:var(--g-50)"></span></span></span><span class="skel" style="width:3.5rem"></span><span class="skel" style="width:2.25rem;margin-left:auto"></span><span class="skel" style="width:2.25rem;margin-left:auto"></span><span class="skel" style="width:1.5rem;margin-left:auto"></span><span class="skel" style="width:1.5rem;margin-left:auto"></span><span class="skel" style="width:6.5rem"></span><span class="skel" style="width:3rem"></span></div>
+          <div class="skel-row"><span class="skel" style="width:.9375rem;height:.9375rem"></span><span class="skel-lake"><span class="skel-mark"></span><span style="flex:1"><span class="skel" style="width:48%"></span><span class="skel" style="width:70%;height:.5625rem;margin-top:.375rem;background:var(--g-50)"></span></span></span><span class="skel" style="width:3.5rem"></span><span class="skel" style="width:2.25rem;margin-left:auto"></span><span class="skel" style="width:2.25rem;margin-left:auto"></span><span class="skel" style="width:1.5rem;margin-left:auto"></span><span class="skel" style="width:1.5rem;margin-left:auto"></span><span class="skel" style="width:5rem"></span><span class="skel" style="width:3.75rem"></span></div>
+          <div class="skel-row"><span class="skel" style="width:.9375rem;height:.9375rem"></span><span class="skel-lake"><span class="skel-mark"></span><span style="flex:1"><span class="skel" style="width:29%"></span><span class="skel" style="width:46%;height:.5625rem;margin-top:.375rem;background:var(--g-50)"></span></span></span><span class="skel" style="width:3.5rem"></span><span class="skel" style="width:2.25rem;margin-left:auto"></span><span class="skel" style="width:2.25rem;margin-left:auto"></span><span class="skel" style="width:1.5rem;margin-left:auto"></span><span class="skel" style="width:1.5rem;margin-left:auto"></span><span class="skel" style="width:6rem"></span><span class="skel" style="width:3.25rem"></span></div>
+          <div class="skel-row"><span class="skel" style="width:.9375rem;height:.9375rem"></span><span class="skel-lake"><span class="skel-mark"></span><span style="flex:1"><span class="skel" style="width:38%"></span><span class="skel" style="width:58%;height:.5625rem;margin-top:.375rem;background:var(--g-50)"></span></span></span><span class="skel" style="width:3.5rem"></span><span class="skel" style="width:2.25rem;margin-left:auto"></span><span class="skel" style="width:2.25rem;margin-left:auto"></span><span class="skel" style="width:1.5rem;margin-left:auto"></span><span class="skel" style="width:1.5rem;margin-left:auto"></span><span class="skel" style="width:5.75rem"></span><span class="skel" style="width:3.5rem"></span></div>
+          <p class="sr">Loading lakes…</p>
+        </section>
+
+        <section id="errorView" class="errbox" hidden role="alert">
+          <span class="badge"><svg width="20" height="20" style="transform:skewX(18deg)"><use href="#i-alert"/></svg></span>
+          <h3>Could not load lakes</h3>
+          <p>The catalogue service did not respond in time. Nothing has changed — this is a read.<br />
+             <code>GET /api/lakes → 504 after 30s · req 8f2c-41ab</code></p>
+          <div class="row">
+            <button class="btn btn-primary" type="button" id="retryBtn"><svg width="15" height="15"><use href="#i-refresh"/></svg> Try again</button>
+            <button class="btn btn-secondary" type="button">Open Observability</button>
+          </div>
+        </section>
+
+        <section id="firstRunView" class="firstrun" hidden>
+          <div class="fr-hero">
+            <div class="fr-copy">
+              <h2>This workspace has no lakes yet</h2>
+              <p>A lake is where connected sources become curated meaning. Create one, point it at a
+                 source, and the Autopilot proposes the first concepts for a person to review.</p>
+              <div class="row">
+                <button class="btn btn-primary" type="button" onclick="document.getElementById('newLakeBtn').click()"><svg width="15" height="15"><use href="#i-plus"/></svg> New lake</button>
+                <button class="btn btn-secondary" type="button">Connect a source</button>
+              </div>
+            </div>
+            <div class="fr-art">
+              <img src="./assets/img/hero-loop.jpg" alt="" />
+              <span class="fr-slab" aria-hidden="true"></span>
+              <span class="fr-slab two" aria-hidden="true"></span>
+            </div>
+          </div>
+          <div class="steps">
+            <div><img src="./assets/pict/PwC_pict_world_rgb_black.svg" alt="" /><i>01</i><b>Connect a source</b><span>A database, a document store or an API. Schema is discovered, not declared.</span></div>
+            <div><img src="./assets/pict/PwC_pict_operating-expense_rgb_black.svg" alt="" /><i>02</i><b>Curate the concepts</b><span>The Autopilot proposes; a person approves. Every decision lands in the ledger.</span></div>
+            <div><img src="./assets/pict/PwC_pict_growth-economy_rgb_black.svg" alt="" /><i>03</i><b>Build a context product</b><span>Version it, release it, and grant access on its own cadence.</span></div>
+          </div>
+        </section>
+
+        <section id="emptyView" class="empty" hidden>
+          <span class="mark"><svg width="20" height="20"><use href="#i-lake"/></svg></span>
+          <h3>No lakes match these filters</h3>
+          <p>Widen the status filter or clear the search term to see the rest of the estate.</p>
+          <div class="row">
+            <button class="btn btn-secondary" type="button" id="resetFilters">Reset filters</button>
+            <button class="btn btn-primary" type="button" onclick="document.getElementById('newLakeBtn').click()">
+              <svg width="15" height="15"><use href="#i-plus"/></svg> New lake
+            </button>
+          </div>
+        </section>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:1rem 0 2.5rem;font-size:.75rem;color:var(--ink-quiet)">
+          <span id="pageInfo">Showing 25 of 25 lakes</span>
+          <span>Counts refreshed 4 minutes ago</span>
+        </div>
+
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- ==================================================== new-lake drawer == -->
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+  <div class="drawer-head">
+    <div style="min-width:0">
+      <h2 id="drawerTitle">New lake</h2>
+      <p>A lake is created empty. Connect a source next.</p>
+    </div>
+    <button class="btn btn-ghost btn-icon" id="drawerClose" type="button" aria-label="Close" style="margin-left:auto"><svg width="17" height="17"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="drawer-body">
+    <div class="f">
+      <label for="nlName">Name</label>
+      <input class="field" id="nlName" placeholder="e.g. Indirect Tax" />
+    </div>
+    <div class="f">
+      <label for="nlKey">Key</label>
+      <input class="field mono" id="nlKey" placeholder="indirect_tax" style="font-family:var(--mono);font-size:.75rem" />
+      <span class="hint">Lowercase, digits and underscores. Cannot be changed after creation.</span>
+    </div>
+    <div class="f">
+      <label for="nlScope">Scope path</label>
+      <select class="field" id="nlScope">
+        <option>org.pwc</option>
+        <option>org.pwc.consulting</option>
+        <option>org.pwc.tax</option>
+        <option>org.pwc.assurance</option>
+      </select>
+    </div>
+    <div class="f">
+      <label for="nlDesc">Description <span style="font-weight:400;color:var(--ink-quiet)">(optional)</span></label>
+      <textarea class="field" id="nlDesc" rows="3" placeholder="What this lake is for, and who owns the decisions in it."></textarea>
+    </div>
+    <div class="f">
+      <label for="nlOwner">Owner</label>
+      <select class="field" id="nlOwner">
+        <option>Pranjal Dureja — you</option>
+        <option>Abhijit Majumdar</option>
+        <option>Sneha Raghavan</option>
+      </select>
+    </div>
+  </div>
+  <div class="drawer-foot">
+    <button class="btn btn-secondary" type="button" id="drawerCancel">Cancel</button>
+    <button class="btn btn-primary" type="button">Create lake</button>
+  </div>
+</aside>
+
+<nav class="statebar" id="statebar" aria-label="Mock states">
+  <span>Mock state</span>
+  <a href="?" data-state="ready">Ready</a>
+  <a href="?state=loading" data-state="loading">Loading</a>
+  <a href="?state=error" data-state="error">Error</a>
+  <a href="?state=firstrun" data-state="firstrun">First run</a>
+</nav>
+
+<script src="./app.js"></script>
+</body>
+</html>

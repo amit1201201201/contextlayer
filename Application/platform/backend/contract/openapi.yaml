@@ -1,0 +1,391 @@
+openapi: 3.1.0
+
+info:
+  title: Platform Control Plane
+  version: 0.1.0
+  description: |
+    The shared spine. Identity, tenancy, roles and bindings, approvals,
+    entitlement and catalogue governance - consumed by both AgentCore and
+    Context Helix.
+
+    ## What this contract is for
+
+    Sprint 0 ships this document and a seeded mock. The real service is
+    Sprint 1. The contract exists first so that Pranjal and Aman can write
+    data-access and retrieval code on day one of Sprint 1 instead of
+    hand-rolling four different auth stubs and reconciling them later.
+
+    ## Two rules that shape every endpoint here
+
+    1. **The control plane owns identity and governance state. It does not own
+       work products.** There is no endpoint that returns an agent, a project,
+       a Lake or a Context Product, and there never will be. Adding one would
+       require the control plane to know what those things are.
+
+    2. **Enforcement stays in the product.** These endpoints answer *who is
+       this* and *what may they do*. Each product still enforces the answer
+       in-process, so a control-plane blip degrades rather than denies.
+
+servers:
+  - url: http://localhost:8007
+    description: Local mock (Sprint 0) / local service (Sprint 1)
+  - url: https://{host}/platform/v1
+    description: Path-mounted behind the shared origin
+    variables:
+      host: { default: localhost }
+
+tags:
+  - name: identity
+  - name: tenancy
+  - name: access
+  - name: entitlement
+  - name: meta
+
+paths:
+
+  /health:
+    get:
+      tags: [meta]
+      summary: Liveness
+      security: []
+      responses:
+        "200":
+          description: alive
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  mock:   { type: boolean, description: true when served by the Sprint 0 mock }
+
+  /.well-known/jwks.json:
+    get:
+      tags: [meta]
+      summary: Public keys for verifying platform-issued tokens
+      security: []
+      description: |
+        The control plane is the sole token issuer from Sprint 1 (RS256).
+        Products verify against this endpoint; they never hold the private key.
+
+        AgentCore's own `AGENTCORE_SECRET_KEY` is NOT here and must never be
+        shared - it signs AgentCore's HS256 tokens *and* derives the Fernet key
+        encrypting its stored credentials, so sharing it would make a control
+        plane compromise a credential-store decryption as well.
+      responses:
+        "200":
+          description: JWKS
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  keys: { type: array, items: { type: object } }
+
+  /platform/v1/me:
+    get:
+      tags: [identity]
+      summary: The calling principal, with bindings and entitlements resolved
+      description: |
+        The endpoint every product calls first. One round trip returns enough
+        to render a session: who you are, which org, where you sit in the scope
+        tree, what you may do, and which products you may open.
+      responses:
+        "200":
+          description: the caller
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Me" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /platform/v1/me/entitlements:
+    get:
+      tags: [entitlement]
+      summary: Which products the caller may open
+      description: |
+        A **coarse gate** - may this person open this product at all - not an
+        authorisation decision. Fine-grained authority is the action catalogue.
+
+        Degraded mode: on control-plane unreachability a product serves this
+        from its local projection and **fails open for 24 hours**, then closed
+        with `503 entitlement_stale`. A control-plane outage must never read as
+        a licence revocation, and equally must not become an indefinite bypass.
+      responses:
+        "200":
+          description: entitlements
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Entitlement" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "503": { $ref: "#/components/responses/EntitlementStale" }
+
+  /platform/v1/orgs:
+    get:
+      tags: [tenancy]
+      summary: Organisations visible to the caller
+      responses:
+        "200":
+          description: orgs
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Org" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /platform/v1/orgs/{orgId}/scopes:
+    get:
+      tags: [tenancy]
+      summary: The scope tree - domains and workspaces
+      description: |
+        Depth 1-3 is `org` -> `domain` -> `workspace` and is written by the
+        control plane's own tenancy API. Depth 4-5 (`lake`, `product`) is
+        written by Helix through POST, with `owner_product: helix`, so the
+        platform-wide access-recertification report stays complete.
+
+        No AgentCore role may ever bind below workspace - enforced in Postgres,
+        not by review.
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+      responses:
+        "200":
+          description: scope nodes, flat, each carrying its ltree path
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Scope" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /platform/v1/orgs/{orgId}/identities:
+    get:
+      tags: [identity]
+      summary: People and service accounts in an organisation
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - name: scope_path
+          in: query
+          schema: { type: string }
+          description: ltree prefix filter, e.g. `org.pwc.fs`
+      responses:
+        "200":
+          description: identities
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Identity" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /platform/v1/orgs/{orgId}/bindings:
+    get:
+      tags: [access]
+      summary: Role bindings in an organisation
+      description: |
+        A binding is scoped and bitemporal. It carries no `app` column: the
+        **role** determines the product, so an `app` on the binding could only
+        ever be redundant with `roles.app` or contradict it.
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - name: subject_id
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: bindings
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Binding" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+components:
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    OrgId:
+      name: orgId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+
+  responses:
+    Unauthorized:
+      description: no or invalid token
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Forbidden:
+      description: authenticated but not permitted
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    EntitlementStale:
+      description: |
+        The 24-hour fail-open window has elapsed and the control plane is still
+        unreachable. Reads may continue from the local projection; mutations
+        must stop.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+
+    Error:
+      type: object
+      required: [reason_code, message]
+      properties:
+        reason_code:
+          type: string
+          description: |
+            Stable, machine-readable. Clients branch on this, never on the
+            message text.
+          enum:
+            - unauthenticated
+            - invalid_token
+            - entitlement_stale
+            - entitlement_stale_token
+            - not_entitled
+            - no_grant
+            - forbidden
+            - not_found
+        message: { type: string }
+        detail:  { type: object, additionalProperties: true }
+
+    TokenClaims:
+      type: object
+      description: |
+        What a platform-issued token carries. Documented here because the
+        product middleware reads these directly and must not have to guess.
+      required: [sub, org, apps, cap_epoch, aud]
+      properties:
+        sub:        { type: string, format: uuid, description: principal id }
+        org:        { type: string, format: uuid }
+        apps:
+          type: array
+          items: { type: string, enum: [agentcore, helix] }
+          description: |
+            Union of effective apps across every scope the subject is bound at.
+            A coarse gate, not an authorisation decision.
+        cap_epoch:
+          type: integer
+          format: int64
+          description: |
+            Bumped whenever the subject's capabilities change. The product
+            middleware compares this against its **local** projection and
+            denies with `entitlement_stale_token` when the token is behind -
+            a local database read, not a network hop, so the hot path stays
+            free of control-plane I/O.
+        scope_path: { type: string, example: org.pwc_india.fs.helix_finance }
+        aud:        { type: string, enum: [agentcore, helix] }
+        exp:        { type: integer, format: int64 }
+
+    Me:
+      type: object
+      required: [id, org_id, email, apps, bindings]
+      properties:
+        id:           { type: string, format: uuid }
+        org_id:       { type: string, format: uuid }
+        person_id:    { type: string, format: uuid }
+        email:        { type: string, format: email }
+        display_name: { type: string }
+        status:       { type: string, enum: [active, suspended] }
+        apps:
+          type: array
+          items: { type: string, enum: [agentcore, helix] }
+        bindings:
+          type: array
+          items: { $ref: "#/components/schemas/Binding" }
+        cap_epoch:    { type: integer, format: int64 }
+
+    Org:
+      type: object
+      required: [id, slug, name]
+      properties:
+        id:                { type: string, format: uuid }
+        slug:              { type: string }
+        name:              { type: string }
+        home_region:       { type: string, example: india-central }
+        residency_family:  { type: string, example: in }
+        status:
+          type: string
+          enum: [provisioning, active, suspended, sunsetting, deleted]
+
+    Scope:
+      type: object
+      required: [id, org_id, kind, key, scope_path]
+      properties:
+        id:         { type: string, format: uuid }
+        org_id:     { type: string, format: uuid }
+        parent_id:  { type: [string, "null"], format: uuid }
+        kind:       { type: string, enum: [domain, workspace] }
+        key:        { type: string }
+        name:       { type: string }
+        scope_path:
+          type: string
+          description: |
+            ltree. A binding applies when its scope_path is a PREFIX of the
+            resource's path - this single column is the whole inheritance
+            model.
+          example: org.pwc_india.fs
+        owner_product:
+          type: string
+          enum: [platform, agentcore, helix]
+          default: platform
+        effective_apps:
+          type: array
+          items: { type: string, enum: [agentcore, helix] }
+        status: { type: string, enum: [active, archived] }
+
+    Identity:
+      type: object
+      required: [id, org_id, type, status]
+      properties:
+        id:           { type: string, format: uuid }
+        org_id:       { type: string, format: uuid }
+        type:         { type: string, enum: [human, service_account, autopilot] }
+        email:        { type: [string, "null"], format: email }
+        display_name: { type: string }
+        status:       { type: string, enum: [active, suspended] }
+
+    Binding:
+      type: object
+      required: [id, subject_id, role_key, scope_path]
+      properties:
+        id:         { type: string, format: uuid }
+        subject_id: { type: string, format: uuid }
+        role_key:   { type: string, example: workspace_admin }
+        role_app:
+          type: [string, "null"]
+          enum: [agentcore, helix, null]
+          description: |
+            `null` means platform-neutral. A platform-neutral role may grant
+            only `platform.*` actions and is valid wherever the subject holds
+            any entitlement. `agentcore.super_admin` and `helix.super_admin`
+            are two different rows - the same string means materially
+            different power in each product.
+        scope_path: { type: string }
+        kind:       { type: string, enum: [binding, delegation, elevation] }
+        granted_at: { type: string, format: date-time }
+        revoked_at: { type: [string, "null"], format: date-time }
+
+    Entitlement:
+      type: object
+      required: [app, state]
+      properties:
+        app:      { type: string, enum: [agentcore, helix] }
+        state:    { type: string, enum: [trial, active, suspended, expired] }
+        valid_to: { type: [string, "null"], format: date-time }
+        seats:    { type: [integer, "null"] }
+
+security:
+  - bearerAuth: []

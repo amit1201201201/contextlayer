@@ -1,0 +1,442 @@
+trigger:
+  branches:
+    include:
+    - master
+  paths:
+    include:
+    - Application/agentcore/*
+ 
+resources:
+- repo: self
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  
+  # subfolder: 'Application/agentcore'
+  acrName: 'micdevacr.azurecr.io'
+  containerRegistry: 'Azure-MICDev-DKRegistry-Service-Connection-Application_Agentic_Foundational_PWC'
+  # acrName: 'agenticregistrypwc.azurecr.io'
+  # containerRegistry: 'Azure-Dev-PWC-ServiceConnection-Application_Agentic_Foundational_PWC'
+
+  frontendimgName: frontend
+  frontendimageTag: $(Build.BuildId)
+  frontenddockerfilePath: '$(Build.SourcesDirectory)/Application/agentcore/src/frontend'
+
+  backendimgName: backend
+  backendimageTag: $(Build.BuildId)
+  backenddockerfilePath: '$(Build.SourcesDirectory)/Application/agentcore/src/backend'
+
+  graphragimgName: graphrag
+  graphragimageTag: $(Build.BuildId)
+  graphragdockerfilePath: '$(Build.SourcesDirectory)/Application/agentcore/src/services/graph-rag-service'
+
+  guardrailsimgName: guardrails
+  guardrailsimageTag: $(Build.BuildId)
+  guardrailsdockerfilePath: '$(Build.SourcesDirectory)/Application/agentcore/src/services/guardrails-service'
+
+  mcpimgName: mcp
+  mcpimageTag: $(Build.BuildId)
+  mcpdockerfilePath: '$(Build.SourcesDirectory)/Application/agentcore/src/services/mcp-service'
+
+  modelimgName: model
+  modelimageTag: $(Build.BuildId)
+  modeldockerfilePath: '$(Build.SourcesDirectory)/Application/agentcore/src/services/model-service'
+
+  pineconeimgName: pinecone
+  pineconeimageTag: $(Build.BuildId)
+  pineconedockerfilePath: '$(Build.SourcesDirectory)/Application/agentcore/src/services/pinecone-service'
+
+  regionimgName: region
+  regionimageTag: $(Build.BuildId)
+  regiondockerfilePath: '$(Build.SourcesDirectory)/Application/agentcore/src/services/region-gateway'
+
+  langwebimgName: langfuseweb
+  langwebimageTag: $(Build.BuildId)
+  langworkerimgName: langfuseworker
+  langworkerimageTag: $(Build.BuildId)
+  langfusedockerfilePath: '$(Build.SourcesDirectory)/Application/langfuse'
+  
+  
+
+stages:
+#==================================================
+# STAGE 1: SonarScan
+#==================================================
+- stage: CodeQuality
+  displayName: "Code Quality - SonarQube"
+  jobs:
+  - job: Sonar
+    steps:
+    # - checkout: self
+    #   path: $(subfolder)    
+    - script: |
+        docker run -d --name sonarqube \
+          -p 9000:9000 sonarqube:community
+      displayName: "Start SonarQube"
+
+# Wait for SonarQube to get up & generate tOKEN
+    - script: |
+        for i in {1..30}; do
+          STATUS=$(curl -s http://localhost:9000/api/system/status | jq -r '.status')
+          echo "Sonar status: $STATUS"
+          [ "$STATUS" = "UP" ] && break
+          sleep 10
+        done
+      displayName: "Wait for SonarQube"
+    - script: |
+        echo "Generating SonarQube token..."
+        TOKEN=$(curl -s -u admin:admin \
+          -X POST "http://localhost:9000/api/user_tokens/generate?name=ci-token" \
+          | jq -r '.token')
+        if [ "$TOKEN" = "null" ] || [ -z "$TOKEN" ]; then
+        echo "Failed to generate token"
+        exit 1
+        fi
+        echo "##vso[task.setvariable variable=SONAR_TOKEN;issecret=true]$TOKEN"
+        echo "Token generated successfully"
+
+# Application Code Scannig
+    - script: |
+        docker run --rm \
+          --network host \
+          -e SONAR_TOKEN=$(SONAR_TOKEN)  \
+          -v $(frontenddockerfilePath):/usr/src \
+          sonarsource/sonar-scanner-cli \
+          -Dsonar.projectKey=$(frontendimgName) \
+          -Dsonar.host.url=http://localhost:9000 \
+          -Dsonar.token=$(SONAR_TOKEN) \
+          -Dsonar.qualitygate.wait=true  
+
+        docker run --rm \
+          --network host \
+          -e SONAR_TOKEN=$(SONAR_TOKEN)  \
+          -v $(backenddockerfilePath):/usr/src \
+          sonarsource/sonar-scanner-cli \
+          -Dsonar.projectKey=$(backendimgName) \
+          -Dsonar.host.url=http://localhost:9000 \
+          -Dsonar.token=$(SONAR_TOKEN) \
+          -Dsonar.qualitygate.wait=true  
+        
+        docker run --rm \
+          --network host \
+          -e SONAR_TOKEN=$(SONAR_TOKEN)  \
+          -v $(graphragdockerfilePath):/usr/src \
+          sonarsource/sonar-scanner-cli \
+          -Dsonar.projectKey=$(graphragimgName) \
+          -Dsonar.host.url=http://localhost:9000 \
+          -Dsonar.token=$(SONAR_TOKEN) \
+          -Dsonar.qualitygate.wait=true  
+
+        docker run --rm \
+          --network host \
+          -e SONAR_TOKEN=$(SONAR_TOKEN)  \
+          -v $(guardrailsdockerfilePath):/usr/src \
+          sonarsource/sonar-scanner-cli \
+          -Dsonar.projectKey=$(guardrailsimgName) \
+          -Dsonar.host.url=http://localhost:9000 \
+          -Dsonar.token=$(SONAR_TOKEN) \
+          -Dsonar.qualitygate.wait=true  
+        
+        docker run --rm \
+          --network host \
+          -e SONAR_TOKEN=$(SONAR_TOKEN)  \
+          -v $(mcpdockerfilePath):/usr/src \
+          sonarsource/sonar-scanner-cli \
+          -Dsonar.projectKey=$(mcpimgName) \
+          -Dsonar.host.url=http://localhost:9000 \
+          -Dsonar.token=$(SONAR_TOKEN) \
+          -Dsonar.qualitygate.wait=true  
+
+        docker run --rm \
+          --network host \
+          -e SONAR_TOKEN=$(SONAR_TOKEN)  \
+          -v $(modeldockerfilePath):/usr/src \
+          sonarsource/sonar-scanner-cli \
+          -Dsonar.projectKey=$(modelimgName) \
+          -Dsonar.host.url=http://localhost:9000 \
+          -Dsonar.token=$(SONAR_TOKEN) \
+          -Dsonar.qualitygate.wait=true  
+
+        docker run --rm \
+          --network host \
+          -e SONAR_TOKEN=$(SONAR_TOKEN)  \
+          -v $(pineconedockerfilePath):/usr/src \
+          sonarsource/sonar-scanner-cli \
+          -Dsonar.projectKey=$(pineconeimgName) \
+          -Dsonar.host.url=http://localhost:9000 \
+          -Dsonar.token=$(SONAR_TOKEN) \
+          -Dsonar.qualitygate.wait=true  
+        
+        docker run --rm \
+          --network host \
+          -e SONAR_TOKEN=$(SONAR_TOKEN)  \
+          -v $(regiondockerfilePath):/usr/src \
+          sonarsource/sonar-scanner-cli \
+          -Dsonar.projectKey=$(regionimgName) \
+          -Dsonar.host.url=http://localhost:9000 \
+          -Dsonar.token=$(SONAR_TOKEN) \
+          -Dsonar.qualitygate.wait=true  
+
+        docker run --rm \
+          --network host \
+          -e SONAR_TOKEN=$(SONAR_TOKEN)  \
+          -v $(langfusedockerfilePath):/usr/src \
+          sonarsource/sonar-scanner-cli \
+          -Dsonar.projectKey=langfuse-full \
+          -Dsonar.host.url=http://localhost:9000 \
+          -Dsonar.token=$(SONAR_TOKEN) \
+          -Dsonar.qualitygate.wait=true  
+
+      displayName: "Run Sonar Scan For Applicaton Code"
+
+    - script: |
+          mkdir Scan-report
+
+          wget https://github.com/ataseren/reflectsonar/releases/latest/download/reflectsonar-linux-x64.tar.gz
+          tar -xzf reflectsonar-linux-x64.tar.gz
+          chmod +x reflectsonar 
+          ./reflectsonar -p $(frontendimgName) -t $(SONAR_TOKEN) -u http://localhost:9000 -o "Scan-report/Sonar_Frontend_report.pdf"
+          ./reflectsonar -p $(backendimgName) -t $(SONAR_TOKEN) -u http://localhost:9000 -o "Scan-report/Sonar_Backend_report.pdf"
+          ./reflectsonar -p $(graphragimgName) -t $(SONAR_TOKEN) -u http://localhost:9000 -o "Scan-report/Sonar_graph_report.pdf"
+          ./reflectsonar -p $(guardrailsimgName) -t $(SONAR_TOKEN) -u http://localhost:9000 -o "Scan-report/Sonar_guardrail_report.pdf"
+          ./reflectsonar -p $(mcpimgName) -t $(SONAR_TOKEN) -u http://localhost:9000 -o "Scan-report/Sonar_mcp_report.pdf"
+          ./reflectsonar -p $(modelimgName) -t $(SONAR_TOKEN) -u http://localhost:9000 -o "Scan-report/Sonar_model_report.pdf"
+          ./reflectsonar -p $(pineconeimgName) -t $(SONAR_TOKEN) -u http://localhost:9000 -o "Scan-report/Sonar_pinecone_report.pdf"
+          ./reflectsonar -p $(regionimgName) -t $(SONAR_TOKEN) -u http://localhost:9000 -o "Scan-report/Sonar_region_report.pdf"
+          ./reflectsonar -p langfuse-full -t $(SONAR_TOKEN) -u http://localhost:9000 -o "Scan-report/Sonar_langweb_report.pdf"      
+      displayName: "Export Sonar Report"
+#---------------------------------------------------------------------------------------------------------------------------------
+
+    - script: |           # Install Trivy CLI
+        curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+        wget https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/html.tpl
+        trivy fs $(frontenddockerfilePath) --format template --template "@html.tpl" -o "Scan-report/trivy-frontend.html"
+        trivy fs $(backenddockerfilePath) --format template --template "@html.tpl" -o "Scan-report/trivy-backend.html"
+        trivy fs $(graphragdockerfilePath) --format template --template "@html.tpl" -o "Scan-report/trivy-graphrag.html"
+        trivy fs $(guardrailsdockerfilePath) --format template --template "@html.tpl" -o "Scan-report/trivy-guardrails.html"
+        trivy fs $(mcpdockerfilePath) --format template --template "@html.tpl" -o "Scan-report/trivy-mcp.html"
+        trivy fs $(modeldockerfilePath) --format template --template "@html.tpl" -o "Scan-report/trivy-model.html"
+        trivy fs $(pineconedockerfilePath) --format template --template "@html.tpl" -o "Scan-report/trivy-pinecone.html"
+        trivy fs $(regiondockerfilePath) --format template --template "@html.tpl" -o "Scan-report/trivy-region.html"
+        trivy fs $(langfusedockerfilePath) --format template --template "@html.tpl" -o "Scan-report/trivy-langfuse-full.html"
+      displayName: "Run Trivy Scan Report"
+    - publish: Scan-report
+      artifact: Scan-report
+
+# ==================================================
+# STAGE 2: BUILD, Scan & Upload
+# ==================================================
+- stage: BuildImage
+  # dependsOn: CodeQuality
+  # condition: succeeded()
+  jobs:
+  - deployment: DeployJob  
+    environment: PipelineApproval  
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+
+            # Step 1: Print artifact URL (VERY IMPORTANT)
+            - script: |
+                echo "====================================="
+                echo "ARTIFACT FOR APPROVAL:"
+                echo "$(System.TeamFoundationCollectionUri)$(System.TeamProject)/_build/results?buildId=$(Build.BuildId)&view=artifacts"
+                echo "====================================="
+              displayName: "Show Artifact URL for Approvers"
+  - job: Build
+    steps:
+    - checkout: self
+      persistCredentials: true
+      clean: true
+    - script: |     
+        docker images && docker build \
+          -t $(acrName)/$(frontendimgName):$(frontendimageTag) -f $(frontenddockerfilePath)/Dockerfile_frontend $(frontenddockerfilePath)
+      displayName: "Build Docker Image Frontend"
+    - script: |   
+        docker images && docker build \
+          -t $(acrName)/$(backendimgName):$(backendimageTag) -f $(backenddockerfilePath)/Dockerfile_backend $(backenddockerfilePath)
+        docker history $(acrName)/$(backendimgName):$(backendimageTag)
+      displayName: "Build Docker Image Backend"
+    - script: |   
+        docker images && docker build \
+          -t $(acrName)/$(graphragimgName):$(graphragimageTag) -f $(graphragdockerfilePath)/Dockerfile_GRAPH_SERVICE $(graphragdockerfilePath)
+      displayName: "Build Docker Image graphrag"
+    - script: |   
+        docker images && docker build \
+          -t $(acrName)/$(guardrailsimgName):$(guardrailsimageTag) -f $(guardrailsdockerfilePath)/Dockerfile_GUARDRAILS $(guardrailsdockerfilePath)
+      displayName: "Build Docker Image guardrails"
+    - script: |   
+        docker images && docker build \
+          -t $(acrName)/$(mcpimgName):$(mcpimageTag) -f $(mcpdockerfilePath)/Dockerfile_MCP $(mcpdockerfilePath)
+      displayName: "Build Docker Image mcp"
+    - script: |   
+        docker images && docker build \
+          -t $(acrName)/$(modelimgName):$(modelimageTag) -f $(modeldockerfilePath)/Dockerfile_MODEL $(modeldockerfilePath)
+      displayName: "Build Docker Image model"
+    - script: |   
+        docker images && docker build \
+          -t $(acrName)/$(pineconeimgName):$(pineconeimageTag) -f $(pineconedockerfilePath)/Dockerfile_PINECONE $(pineconedockerfilePath)
+      displayName: "Build Docker Image pinecone"
+    - script: |   
+        docker images && docker build \
+          -t $(acrName)/$(regionimgName):$(regionimageTag) -f $(regiondockerfilePath)/Dockerfile_Region $(regiondockerfilePath)
+      displayName: "Build Docker Image regiongateway"
+
+    - script: |
+        docker system prune -f 
+  
+    - script: |   
+        docker images && docker build \
+          -t $(acrName)/$(langwebimgName):$(langwebimageTag) -f $(langfusedockerfilePath)/web/Dockerfile $(langfusedockerfilePath)
+      displayName: "Build Docker Image Langweb"
+    - script: |   
+        docker images && docker build \
+          -t $(acrName)/$(langworkerimgName):$(langworkerimageTag) -f $(langfusedockerfilePath)/worker/Dockerfile $(langfusedockerfilePath)
+      displayName: "Build Docker Image Langworker"
+
+    - script: |
+        docker system prune -f 
+#######################################################
+
+    - script: |           # Install Trivy CLI
+        curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+        wget https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/html.tpl
+        mkdir docker-img-scan
+        trivy image --severity HIGH,CRITICAL \
+          --format template --template "@html.tpl" -o "docker-img-scan/Frontend-image.html" \
+          $(acrName)/$(frontendimgName):$(frontendimageTag)
+        trivy image --severity HIGH,CRITICAL \
+          --format template --template "@html.tpl" -o "docker-img-scan/Backend-image.html" \
+          $(acrName)/$(backendimgName):$(backendimageTag)
+
+        trivy image --severity HIGH,CRITICAL \
+          --format template --template "@html.tpl" -o "docker-img-scan/graphrag-image.html" \
+          $(acrName)/$(graphragimgName):$(graphragimageTag)
+        trivy image --severity HIGH,CRITICAL \
+          --format template --template "@html.tpl" -o "docker-img-scan/guardrails-image.html" \
+          $(acrName)/$(guardrailsimgName):$(guardrailsimageTag)
+        trivy image --severity HIGH,CRITICAL \
+          --format template --template "@html.tpl" -o "docker-img-scan/mcp-image.html" \
+          $(acrName)/$(mcpimgName):$(mcpimageTag)
+        trivy image --severity HIGH,CRITICAL \
+          --format template --template "@html.tpl" -o "docker-img-scan/model-image.html" \
+          $(acrName)/$(modelimgName):$(modelimageTag)
+        trivy image --severity HIGH,CRITICAL \
+          --format template --template "@html.tpl" -o "docker-img-scan/pinecone-image.html" \
+          $(acrName)/$(pineconeimgName):$(pineconeimageTag)
+        trivy image --severity HIGH,CRITICAL \
+          --format template --template "@html.tpl" -o "docker-img-scan/region-image.html" \
+          $(acrName)/$(regionimgName):$(regionimageTag)  
+
+        trivy image --severity HIGH,CRITICAL \
+          --format template --template "@html.tpl" -o "docker-img-scan/langweb-image.html" \
+          $(acrName)/$(langwebimgName):$(langwebimageTag)  
+        trivy image --severity HIGH,CRITICAL \
+          --format template --template "@html.tpl" -o "docker-img-scan/langworker-image.html" \
+          $(acrName)/$(langworkerimgName):$(langworkerimageTag)  
+
+      displayName: "Run Trivy Scan for images"
+
+    - publish: docker-img-scan
+      artifact: docker-img-scan
+
+# ================================================
+#         Uploading Image to ACR
+# ================================================
+    - task: Docker@2
+      displayName: "Push FrontEnd Image to ACR"
+      inputs:
+          containerRegistry: $(containerRegistry)
+          command: push
+          repository: $(frontendimgName)
+          tags: $(frontendimageTag)
+    - task: Docker@2
+      displayName: "Push Backend Image to ACR"
+      inputs:
+          containerRegistry: $(containerRegistry)
+          command: push
+          repository: $(backendimgName)
+          tags: $(backendimageTag)
+
+    - task: Docker@2
+      displayName: "Push graphrag Image to ACR"
+      inputs:
+          containerRegistry: $(containerRegistry)
+          command: push
+          repository: $(graphragimgName)
+          tags: $(graphragimageTag)
+    - task: Docker@2
+      displayName: "Push guardrails Image to ACR"
+      inputs:
+          containerRegistry: $(containerRegistry)
+          command: push
+          repository: $(guardrailsimgName)
+          tags: $(guardrailsimageTag)
+    - task: Docker@2
+      displayName: "Push mcp Image to ACR"
+      inputs:
+          containerRegistry: $(containerRegistry)
+          command: push
+          repository: $(mcpimgName)
+          tags: $(mcpimageTag)          
+    - task: Docker@2
+      displayName: "Push model Image to ACR"
+      inputs:
+          containerRegistry: $(containerRegistry)
+          command: push
+          repository: $(modelimgName)
+          tags: $(modelimageTag)
+    - task: Docker@2
+      displayName: "Push pinecone Image to ACR"
+      inputs:
+          containerRegistry: $(containerRegistry)
+          command: push
+          repository: $(pineconeimgName)
+          tags: $(pineconeimageTag)    
+    - task: Docker@2
+      displayName: "Push region Image to ACR"
+      inputs:
+          containerRegistry: $(containerRegistry)
+          command: push
+          repository: $(regionimgName)
+          tags: $(regionimageTag)   
+    - task: Docker@2
+      displayName: "Push langweb Image to ACR"
+      inputs:
+          containerRegistry: $(containerRegistry)
+          command: push
+          repository: $(langwebimgName)
+          tags: $(langwebimageTag)  
+    - task: Docker@2
+      displayName: "Push langworker Image to ACR"
+      inputs:
+          containerRegistry: $(containerRegistry)
+          command: push
+          repository: $(langworkerimgName)
+          tags: $(langworkerimageTag)   
+
+    - script: |
+        echo "Updating manifest: $MANIFEST"
+        git fetch origin master
+        git checkout master        
+        for file in Manifest-UAT/*-deploy.yaml; do
+        ######## for file in Manifest/*-deploy.yaml; do
+          echo "Updating $file..."
+          sed -i 's|\(image: .*:\)[0-9]\+$|\1$(Build.BuildId)|' "$file"
+        done
+        sed -i 's|\(repository: .*:\)[0-9]\+$|\1$(Build.BuildId)|' Manifest-UAT/agents/values.yaml
+        
+        # yq eval  '.spec.template.spec.containers[0].image = "://$(Build.BuildId)"' -i "$file"
+
+        git config user.email "$(ADO_EMAIL)"
+        git config user.name "$(ADO_ID)"
+        git add .
+        git commit -m "deploy: update myapp to $(Build.BuildId)"
+        git push origin master
+
+      displayName: 'Update Manifest'
+      env:
+        SYSTEM_ACCESSTOKEN: $(System.AccessToken)

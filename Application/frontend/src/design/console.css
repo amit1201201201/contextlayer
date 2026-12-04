@@ -1,0 +1,71 @@
+/* ==========================================================================
+   THE CONSOLE PALETTE — `--c-*`, repainted to PwC.
+
+   WHAT THIS IS. The shell's operator console and AgentFabric's whole SPA were
+   built against a shadcn-shaped token set: `--c-primary`, `--c-border`,
+   `--c-muted`… composed by Tailwind as `hsl(var(--token) / <alpha>)`. Between
+   them that is roughly 1,300 components. Restyling them by editing components
+   would be a rewrite; restyling them by repainting the tokens is this file.
+
+   WHAT CHANGED. The values were MiCore's — a black primary, the MiCore mark
+   red, and neutral-240 greys. They are now the Context Helix palette, which
+   is the design source of truth for the platform:
+
+       --c-primary   black          →  #D04A02   PwC tangerine (accent1)
+       --c-brand     the mark red   →  #D04A02   one orange, both products
+       --c-ring      black          →  #D04A02   focus is brand-coloured
+       --c-border    neutral 240/6  →  #DCDFE3   the Helix ink-200 hairline
+       --c-muted     neutral 240/5  →  #F1F3F5   pwc.in mist
+       --c-accent    neutral 240/5  →  #F5F2EF   PwC sand, the one warm surface
+       --c-foreground 0 0% 27%      →  #1F1F1F   pwc.in ink, not pure black
+
+   #D04A02 RATHER THAN #FD5108, EVERY TIME. The mark orange fails WCAG AA at
+   3.30:1 and these tokens carry text and sit behind text. `accent1` clears AA
+   at 4.50:1. The mark orange stays in the logo files and in large decorative
+   shapes, where `tailwind.config.mjs` already scopes it.
+
+   HSL CHANNELS, NOT COLOURS. Tailwind composes these as
+   `hsl(var(--token) / <alpha>)`, so `bg-c-card/50` works. Write a hex here and
+   every opacity utility silently produces nothing at all.
+
+   THE DARK RAMP IS A RAMP, NOT AN INVERSION. `--c-primary` stays orange in
+   dark rather than flipping to white the way MiCore's did: a brand colour that
+   disappears in one theme is not a brand colour. It lightens to `#F47B3C`
+   (brand-400) so it still clears AA against the dark surface.
+
+   THE LIGHT-MODE VALUES NOW LIVE IN `shared-tokens.css`, alongside
+   AgentFabric's identical copy of the same set — see that file's header for
+   why. That extraction also fixed `--c-muted`/`--c-border`, which this
+   file's own comment above named #F1F3F5/#DCDFE3 as correct while the
+   declarations actually shipped the near-miss #F5F7F8/#DFE3E6 they were
+   supposed to replace. Only the dark ramp remains here: it has no
+   AgentFabric counterpart yet to share it with.
+   ========================================================================== */
+
+@layer base {
+  /* Set by the theme store on <html>. `system` resolves to one of these
+     rather than being a third state — a component cannot style "system". */
+  .dark {
+    --c-foreground: 0 0% 100%;
+    --c-background: 218 17% 9%; /* #14171C  ink-900 */
+    --c-muted: 218 14% 16%; /* #23272E  ink-800 */
+    --c-muted-foreground: 214 9% 72%; /* #BDC2C9 ink-300, AA on ink-900 */
+    --c-card: 218 14% 13%;
+    --c-card-foreground: 0 0% 100%;
+    --c-popover: 218 14% 13%;
+    --c-popover-foreground: 0 0% 100%;
+    --c-border: 218 11% 26%;
+    --c-input: 218 11% 32%;
+    --c-primary: 21 89% 60%; /* #F47B3C  brand-400 — still the brand */
+    --c-primary-foreground: 218 17% 9%;
+    --c-secondary: 218 17% 9%;
+    --c-secondary-foreground: 214 9% 88%;
+    --c-accent: 218 14% 16%;
+    --c-accent-foreground: 0 0% 100%;
+    --c-destructive: 5 78% 58%;
+    --c-destructive-foreground: 0 0% 100%;
+    --c-ring: 21 89% 60%;
+    --c-placeholder: 214 7% 55%;
+    --c-brand: 21 89% 60%;
+  }
+}

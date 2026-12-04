@@ -1,0 +1,23 @@
+# helix.yaml - what Agent Helix runs for this app. Run `helix schema` for every setting.
+name: __APP__
+auth: platform-sso            # sign-in in front of the app; the agent paths (/invoke, /stream) use the platform's key
+
+services:
+  agent:
+    path: api
+    route: /
+    port: 8000
+    health: /health
+    agent: true               # orchestration chat and other agents can call it (POST /invoke, /stream)
+    env:
+      LOG_LEVEL: info
+      HELIX_MODEL: gpt-6.1-sol          # any chat model `helix catalog models` lists for you
+
+# What the team may use besides models: `helix bind ...` adds entries here, `helix deploy` binds them.
+# uses:
+#   mcp:
+#     jira: {tools: [search_issues, get_issue]}
+#   agents:
+#     hr-triage: {}
+#   knowledge_bases:
+#     hr/handbook: {embedding: text-embedding-3-large}

@@ -1,0 +1,18 @@
+# What a container build must never receive: local environments and dependencies (they are rebuilt inside
+# the image), and local secrets (.env files, keys). Remote builds (az acr build) upload this whole folder.
+.git
+.venv/
+**/.venv/
+node_modules/
+**/node_modules/
+.env
+*.env
+.env.*
+!.env.example
+*.pem
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+var/

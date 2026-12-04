@@ -1,0 +1,125 @@
+{
+  "_about": "The product on Azure Container Apps. deploy.py builds each image, then renders every app's settings from the service's own local .env file plus the changes below: no secret is in this file. Secrets in a .env file go to Key Vault and the app reads them from there. Placeholders: {publicUrl} {tenantId} {dbSecret} {clientId}/{principalId} (the app's own identity) {file:KEY} (that key's value in the service's .env).",
+  "resourceGroup": "rg-helix-coded-apps",
+  "environment": "cae-helixapps",
+  "registry": "acrhelixappsb676tp",
+  "vault": "helix-agentcore-kv2",
+  "publicApp": "agenthelix",
+  "dbSecret": "agenthelix-cloud-postgres-url",
+  "pgLocation": "southindia",
+  "apps": [
+    {
+      "name": "agenthelix",
+      "build": {"image": "agenthelix/frontend", "context": "Application/frontend", "dockerfile": "Dockerfile_frontend",
+                "args": {"AZURE_CLIENT_ID": "{file:AZURE_CLIENT_ID}", "AZURE_TENANT_ID": "{file:AZURE_TENANT_ID}",
+                         "AZURE_REDIRECT_URI": "{publicUrl}/"}},
+      "envFile": "Application/frontend/.env", "only": [],
+      "port": 80, "external": true, "cpu": "0.25", "memory": "0.5Gi", "min": 1, "max": 1, "identity": "platform",
+      "set": {
+        "AGENTFABRIC_UPSTREAM": "http://ah-agentfabric", "PLATFORM_UPSTREAM": "http://ah-platform",
+        "HELIX_UPSTREAM": "http://ah-helix",
+        "AZURE_SSO_CLIENT_ID": "{file:AZURE_CLIENT_ID}", "AZURE_SSO_TENANT_ID": "{file:AZURE_TENANT_ID}",
+        "AZURE_REDIRECT_URI": "{publicUrl}/"
+      }
+    },
+    {
+      "name": "ah-platform",
+      "build": {"image": "agenthelix/platform", "context": "Application/platform/backend", "dockerfile": "Dockerfile_Platform"},
+      "envFile": "Application/platform/backend/platform-backend.env",
+      "port": 8007, "cpu": "0.5", "memory": "1Gi", "min": 1, "max": 1, "identity": "platform",
+      "drop": ["PLATFORM_SIGNING_KEY_FILE"],
+      "set": {
+        "PLATFORM_SSO_CLIENT_ID": "{file:AZURE_CLIENT_ID}", "PLATFORM_SSO_TENANT_ID": "{file:AZURE_TENANT_ID}",
+        "PLATFORM_KEY_VAULT_SIGNING_KEY_PEM_SECRET_NAME": "agenthelix-cloud-platform-signing-key",
+        "PLATFORM_COOKIE_SECURE": "true", "PLATFORM_TRUSTED_ORIGINS": "{publicUrl}",
+        "PLATFORM_MANAGE_SCHEMA_ON_BOOT": "false"
+      }
+    },
+    {
+      "name": "ah-agentfabric",
+      "build": {"image": "agenthelix/agentfabric", "context": "Application/agentfabric/backend", "dockerfile": "Dockerfile_backend",
+                "vendor": {"vendor/agenthelix": "Application/sdk/agenthelix/src/agenthelix"},
+                "dockerfileExtra": ["# coded apps: the SDK that reads helix.yaml and writes app Dockerfiles (agentcore/services/coded_apps)",
+                                    "COPY vendor/agenthelix /app/.venv/lib/python3.12/site-packages/agenthelix"]},
+      "envFile": "Application/agentfabric/backend/agentfabric-backend.env",
+      "port": 7860, "cpu": "1.0", "memory": "2Gi", "min": 1, "max": 1, "identity": "agentfabric",
+      "drop": ["HOST_IP", "VITE_API_URL"],
+      "set": {
+        "FRONTEND_URL": "{publicUrl}", "CORS_ALLOW_ORIGIN": "{publicUrl}", "AZURE_REDIRECT_URI": "{publicUrl}/flows",
+        "PLATFORM_BASE_URL": "http://ah-platform", "PLATFORM_CONTROL_PLANE_URL": "http://ah-platform",
+        "MODEL_SERVICE_URL": "http://ah-model", "MCP_SERVICE_URL": "http://ah-mcp",
+        "GUARDRAILS_SERVICE_URL": "http://ah-guardrails", "PINECONE_SERVICE_URL": "http://ah-pinecone",
+        "GRAPH_RAG_SERVICE_URL": "http://ah-graphrag", "REGION_GATEWAY_URL": "http://ah-region",
+        "CODED_APPS_HELIX_URL": "http://ah-helix", "CODED_APPS_PLATFORM_URL": "http://ah-agentfabric",
+        "AGENT_POD_BASE_URL_OVERRIDE": "http://127.0.0.1:7860",
+        "LOCALHOST_TELEMETRY_BASE_URL": "{publicUrl}", "LOCALHOST_FRONTEND_ORIGIN": "{publicUrl}",
+        "LOCALHOST_TEAMS_BOT_BASE_URL": "{publicUrl}",
+        "LOCALHOST_TEAMS_GRAPH_REDIRECT_URI": "{publicUrl}/api/teams/oauth/callback",
+        "LOCALHOST_A2A_URL_EXAMPLE": "{publicUrl}/api/a2a/{agent-id}",
+        "AZURE_STORAGE_ACCOUNT_URL": "https://sthelixappsb676tp.blob.core.windows.net/",
+        "CODED_APPS_SDK_INDEX_URL": "{publicUrl}/api/sdk/pypi/simple/",
+        "CODED_APPS_SIGNIN_URL": "{publicUrl}/api/app-signin",
+        "OBS_PROVISIONING_ENABLED": "true",
+        "LANGFUSE_HOST": "https://ah-langfuse.agreeableflower-1e874a4a.centralindia.azurecontainerapps.io",
+        "LANGFUSE_BASE_URL": "https://ah-langfuse.agreeableflower-1e874a4a.centralindia.azurecontainerapps.io",
+        "LANGFUSE_BOOTSTRAP_USER_EMAIL": "langfuse-admin@pwc-agenthelix.test"
+      },
+      "secretEnv": {"LANGFUSE_DB_URL": "agenthelix-langfuse-db-url", "LANGFUSE_SALT": "agenthelix-langfuse-salt"}
+    },
+    {
+      "name": "ah-helix",
+      "build": {"image": "agenthelix/helix", "context": "Application/contextlayer/core", "dockerfile": "Dockerfile_Contextlayer"},
+      "envFile": "Application/contextlayer/core/helix-core.env",
+      "port": 8100, "cpu": "1.5", "memory": "3Gi", "min": 1, "max": 1, "identity": "platform", "args": ["api"],
+      "helixVar": true,
+      "secretEnv": {"HELIX_DATABASE_URL": "{dbSecret}"},
+      "set": {
+        "HELIX_PLATFORM_BASE_URL": "http://ah-platform", "HELIX_MODEL_SERVICE_URL": "http://ah-model",
+        "HELIX_MCP_SERVICE_URL": "http://ah-mcp", "HELIX_PUBLIC_BASE_URL": "{publicUrl}",
+        "HELIX_CORS_ORIGINS": "[\"{publicUrl}\"]",
+        "HELIX_OBJECT_STORE_ROOT": "/mnt/helix-var/objects", "HELIX_EVIDENCE_ROOT": "/mnt/helix-var/evidence"
+      }
+    },
+    {"name": "ah-helix-worker", "from": "ah-helix", "port": 0, "cpu": "0.25", "memory": "0.5Gi", "args": ["worker"]},
+    {"name": "ah-helix-migrate", "from": "ah-helix", "kind": "job", "port": 0, "cpu": "0.5", "memory": "1Gi",
+     "args": ["migrate"], "helixVar": false},
+    {
+      "name": "ah-model",
+      "build": {"image": "agenthelix/model-service", "context": "Application/platform/services/model-service", "dockerfile": "Dockerfile_MODEL"},
+      "envFile": "Application/platform/services/model-service/platform-model-service.env",
+      "port": 8001, "cpu": "0.25", "memory": "0.5Gi", "min": 1, "max": 1, "identity": "platform",
+      "set": {"MODEL_SERVICE_KEY_VAULT_DATABASE_URL_SECRET_NAME": "{dbSecret}"}
+    },
+    {
+      "name": "ah-mcp",
+      "build": {"image": "agenthelix/mcp-service", "context": "Application/platform/services/mcp-service", "dockerfile": "Dockerfile_MCP"},
+      "envFile": "Application/platform/services/mcp-service/platform-mcp-service.env",
+      "port": 8002, "cpu": "0.25", "memory": "0.5Gi", "min": 0, "max": 1, "identity": "platform",
+      "set": {"MCP_SERVICE_HELIX_GATEWAY_URL": "http://ah-helix"}
+    },
+    {
+      "name": "ah-pinecone",
+      "build": {"image": "agenthelix/pinecone-service", "context": "Application/agentfabric/services/pinecone-service", "dockerfile": "Dockerfile_PINECONE"},
+      "envFile": "Application/agentfabric/services/pinecone-service/agentfabric-pinecone-service.env",
+      "port": 8004, "cpu": "0.25", "memory": "0.5Gi", "min": 0, "max": 1, "identity": "platform"
+    },
+    {
+      "name": "ah-graphrag",
+      "build": {"image": "agenthelix/graph-rag-service", "context": "Application/agentfabric/services/graph-rag-service", "dockerfile": "Dockerfile_GRAPH_SERVICE"},
+      "envFile": "Application/agentfabric/services/graph-rag-service/agentfabric-graph-rag-service.env",
+      "port": 8005, "cpu": "0.25", "memory": "0.5Gi", "min": 0, "max": 1, "identity": "platform"
+    },
+    {
+      "name": "ah-guardrails",
+      "build": {"image": "agenthelix/guardrails-service", "context": "Application/agentfabric/services/guardrails-service", "dockerfile": "Dockerfile_GUARDRAILS"},
+      "envFile": "Application/agentfabric/services/guardrails-service/agentfabric-guardrails-service.env",
+      "port": 8003, "cpu": "0.5", "memory": "1Gi", "min": 0, "max": 1, "identity": "platform"
+    },
+    {
+      "name": "ah-region",
+      "build": {"image": "agenthelix/region-gateway", "context": "Application/agentfabric/services/region-gateway", "dockerfile": "Dockerfile_REGION"},
+      "envFile": "Application/agentfabric/services/region-gateway/agentfabric-region-gateway.env",
+      "port": 8006, "cpu": "0.25", "memory": "0.5Gi", "min": 0, "max": 1, "identity": "platform"
+    }
+  ]
+}

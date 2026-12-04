@@ -1,0 +1,68 @@
+[project]
+name = "platform-backend"
+version = "0.1.0"
+description = "Platform Control Plane - identity, tenancy, RBAC, approvals, secrets, catalogue governance"
+requires-python = ">=3.11,<3.13"
+
+# Sprint 1 arrived and these were not updated with it. app/api/identity.py
+# imports `jwt` and `cryptography` at module scope, main.py imports that
+# router, and NEITHER was declared here or installed in the Dockerfile -- so
+# the packaged image raised ModuleNotFoundError on startup and all three
+# health probes were unreachable. It passed unnoticed because the tests run
+# against a developer environment where PyJWT happens to be installed.
+dependencies = [
+    "alembic>=1.13",
+    "sqlalchemy>=2.0",
+    "psycopg[binary]>=3.1",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "azure-identity>=1.16.0,<2.0.0",
+    "azure-keyvault-secrets>=4.9.0,<5.0.0",
+    # `[email]`, not bare: `app/api/auth.py` types four fields as `EmailStr`,
+    # and pydantic only validates that shape when `email-validator` is
+    # installed. Without the extra the control plane raises ImportError at
+    # import time, so a clean install of this service does not start at all.
+    "pydantic[email]>=2.0",
+    "pyjwt>=2.8",           # RS256 issue/verify -- app/api/identity.py
+    "cryptography>=42.0",   # RSA keygen and PEM -- app/api/identity.py
+    "httpx>=0.27",
+    # Session revocation -- app/redis_support.py. A stateless RS256 token
+    # cannot be recalled, so sign-out is a denylist the verifier consults on
+    # every request, and that has to be faster than a database round trip.
+    # `azure-identity` is deliberately NOT a dependency: it is imported lazily
+    # inside the entra branch, so password mode never pays for it and the
+    # control plane gains no hard Azure dependency to run on a laptop.
+    "redis>=5.0",
+  # Reads platform/backend/.env at startup -- see the note in app/main.py.
+  "python-dotenv>=1.0",          # OIDC discovery + code exchange -- app/api/oidc.py
+    # Password hashing for humans -- app/api/auth.py. bcrypt specifically,
+    # because it is the scheme AgentCore's existing hashes use: this service
+    # has to be able to verify a hash AgentCore wrote, or every account is
+    # locked out the moment login moves here.
+    "passlib[bcrypt]>=1.7",
+    "bcrypt<4.1",                  # passlib 1.7 reads bcrypt.__about__, gone in 4.1
+    # Release management -- app/api/releases.py. Declared HERE and not
+    # only installed in a developer venv: the Dockerfile builds with
+    # `pip install .`, so an undeclared import is a ModuleNotFoundError
+    # at container startup, which is exactly how PyJWT broke the image.
+    "python-multipart>=0.0.9",     # the .docx upload comes in as multipart/form-data
+    "python-docx>=1.1",            # renders that .docx to HTML for the preview tab
+    "packaging>=23.0",             # PEP 440 ordering, so 1.10.0 > 1.9.0
+    "email-validator>=2.0",        # pydantic EmailStr -- app/api/auth.py SignupIn
+]
+
+# sqlmodel is FORBIDDEN here. Condition 3, FND-03.3, 07 section 6.2a.
+# CI: tests/test_db_conditions.py::test_no_sqlmodel_in_helix_or_platform.
+#
+# Same reason as helix/core: SQLModel.metadata is process-global and
+# AgentCore's boot calls create_all over all of it, so a control-plane model
+# on SQLModel would be created by an AgentCore boot with no grants and no
+# record in alembic_version_platform. Models inherit from
+# app.db.base.PlatformBase, which carries its own MetaData.
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
